@@ -57,6 +57,7 @@ import { hermesConfigCacheWriter, invalidateHermesConfig, useHermesConfigRecord 
 import { useOnProfileSwitch } from '../hooks/use-on-profile-switch'
 import { PanelEmpty } from '../overlays/panel'
 import { SETTINGS_ROUTE } from '../routes'
+import { AzureModels } from '../studio/azure-models-form'
 
 import {
   AUX_FOLLOW_BASE,
@@ -864,6 +865,17 @@ export function ModelSettings({
     [m.restartRequired]
   )
 
+  const sharedQueries = useQueryClient()
+
+  // New models reach this page's picker and the composer's without reloading the page.
+  const reloadCatalog = useCallback(() => {
+    void sharedQueries.invalidateQueries({ queryKey: ['model-options'] })
+    getGlobalModelOptions({ refresh: true }, scopeProfile).then(
+      options => setCatalogProviders(options.providers || []),
+      error => setCaughtError(error, m.loadFailed)
+    )
+  }, [m.loadFailed, scopeProfile, setCaughtError, sharedQueries])
+
   const refresh = useCallback(
     async ({ replaceSelection = false }: { replaceSelection?: boolean } = {}) => {
       const epoch = profileEpoch.current
@@ -1548,6 +1560,7 @@ export function ModelSettings({
         />
       )}
       {mainFooter}
+      {showMain && unifiedLayout && <AzureModels onChanged={reloadCatalog} profile={scopeProfile} />}
       {unifiedLayout && mainDefaults}
       {shouldShowMoreModelSettings(unifiedLayout, agentLayout, advancedOpen) && moreModelSettings}
       <ModelAdvanced enabled={agentLayout} open={advancedOpen} title={t.settings.sections.advanced}>

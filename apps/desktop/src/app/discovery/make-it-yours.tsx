@@ -9,6 +9,7 @@ import { themeModePick } from '@/store/ia-metrics-contract'
 import { $visibleAccent, pickPortalAccent, PORTAL_ACCENTS } from '@/store/portal-accent'
 import { $portalDensity, PORTAL_DENSITIES, setPortalDensity } from '@/store/portal-density'
 import { useTheme } from '@/themes/context'
+import { PORTAL_SKIN_NAME } from '@/themes/presets'
 
 import {
   $artworkChoice,
@@ -41,8 +42,8 @@ export function MakeItYours() {
     comfortable: t.settings.appearance.sessionDensityComfortable,
     compact: t.settings.appearance.sessionDensityCompact
   }
-  const { defaultThemeName, mode, setMode, setTheme, themeName } = useTheme()
-  const ownsArtwork = themeName === defaultThemeName
+  const { mode, setMode, setTheme, themeName } = useTheme()
+  const ownsArtwork = themeName === PORTAL_SKIN_NAME
   const density = useStore($portalDensity)
   const group = useId()
 
@@ -101,7 +102,7 @@ export function MakeItYours() {
       <ArtworkPicker
         disabled={!ownsArtwork}
         disabledNote={artworkCopy.artworkDisabledNote}
-        onResetTheme={() => setTheme(defaultThemeName)}
+        onResetTheme={() => setTheme(PORTAL_SKIN_NAME)}
         resetThemeLabel={artworkCopy.switchToPortal}
       />
     </>

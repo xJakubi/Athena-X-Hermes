@@ -8,6 +8,7 @@ import {
   type RefObject,
   type SetStateAction,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState
 } from 'react'
@@ -17,9 +18,11 @@ import { SIDEBAR_PROFILE_GROUP_HEADER_AREA } from '@/app/routes'
 import { Button } from '@/components/ui/button'
 import { FadeScroll } from '@/components/ui/fade-scroll'
 import { Tip } from '@/components/ui/tooltip'
+import { agentColor, useAgentLook } from '@/components/ui/use-agent-look'
 import { useContributions } from '@/contrib'
 import type { SessionInfo } from '@/hermes'
 import { useI18n } from '@/i18n'
+import { placeAt } from '@/lib/agent-places'
 import { ChevronDown, Loader2, Plus } from '@/lib/icons'
 import { qualifiedAgentLabel } from '@/lib/machine-label'
 import { useStoreSelector } from '@/lib/use-session-slice'
@@ -29,11 +32,13 @@ import { isBotPinned } from '@/plugins/hermes-bots/hidden-bots'
 import { useBots } from '@/plugins/hermes-bots/i18n'
 import { screenBotOwnFirst } from '@/plugins/hermes-bots/screen-portal'
 import type { RosterRow } from '@/plugins/hermes-bots/types'
+import { givePlaces } from '@/store/agent-places'
 import { $hiddenSidebarAgents, agentSidebarKey } from '@/store/agent-sidebar-preferences'
 import { $activeConnectionId } from '@/store/connections'
 import { recordAction } from '@/store/desktop-metrics'
 import { $hydratingSecondaryConnections } from '@/store/gateway-kept-routes'
 import { recordIaAction } from '@/store/ia-metrics'
+import { $portalAgentAvatars, portalAgentAvatarKey } from '@/store/portal-agent-avatar'
 import {
   $portalMachineOrder,
   compareMachineOrder,
@@ -80,6 +85,7 @@ import {
 } from '../use-simplified-agents'
 
 import { type AgentChatCount, agentChatCount } from './agent-chat-cap'
+import { AgentEdge } from './agent-edge'
 import type { NewAgentOffer } from './new-agent-offers'
 import { SearchHeldTip } from './portal-agent-collapse-tip'
 import { PortalAgentContextMenu, PortalAgentMenu } from './portal-agent-menu'
@@ -91,7 +97,7 @@ import { PortalHiddenAgents } from './portal-hidden-agents'
 import { useCollapsedLiveSummary } from './portal-live-mark'
 import { useRevealWhenSelected } from './portal-reveal'
 import { PortalSectionHeader } from './portal-section-header'
-import { useAgentOutline, useCaretFlip } from './portal-sidebar-motion'
+import { useCaretFlip } from './portal-sidebar-motion'
 
 interface PortalAgentGroupsProps {
   agents: ReturnType<typeof useSimplifiedAgents>
@@ -144,8 +150,6 @@ interface AgentCardProps extends Pick<PortalAgentGroupsProps, 'onNewSessionSplit
    *  re-renders the card it leaves and the card it lands on, not the whole list. */
   viewedAgentKeyOf: (focused: null | string) => string
   open: boolean
-  /** Whether the machine around this agent is open: its outline only shows while the device shows. */
-  deviceOpen: boolean
   /** A search holds the card open: its disclosure stands down and records nothing. */
   forcedOpen: boolean
   hidden: boolean
@@ -156,6 +160,8 @@ interface AgentCardProps extends Pick<PortalAgentGroupsProps, 'onNewSessionSplit
   /** Whether any of them is in the list under the card: only then is there something to fold. */
   listed: boolean
   collapsedSessions: readonly SessionInfo[]
+  /** All of the agent's chats, the pinned ones too: any of them working lights the card. */
+  sessions: readonly SessionInfo[]
   /** Reorder state/handlers for this card within its machine (HADESK-226). */
   order: AgentCardOrder
   /** Called only while the card is open: a collapsed card must not build its chats for React to drop. */
@@ -227,13 +233,13 @@ function AgentCard({
   agent,
   viewedAgentKeyOf,
   open,
-  deviceOpen,
   forcedOpen,
   hidden,
   chats,
   projectCount = 0,
   listed,
   collapsedSessions,
+  sessions,
   onToggle,
   onOpenAgent,
   onNewSessionSplit,
@@ -245,12 +251,14 @@ function AgentCard({
   const c = useHiddenAgentCopy()
   const selected = useStoreSelector($focusedStoredSessionId, focused => viewedAgentKeyOf(focused) === agentKey(agent))
   const caretRef = useCaretFlip(open)
-  const outlineRef = useAgentOutline(open, deviceOpen)
   const headingRef = useRevealWhenSelected<HTMLDivElement>(selected)
   const hydratingConnections = useStore($hydratingSecondaryConnections)
   const toggleLabel = `${open ? t.common.collapse : t.common.expand}: ${agent.label}`
   const hydrating = chats.value === 0 && !chats.more && Boolean(agent.connectionId && hydratingConnections.has(agent.connectionId))
   const collapsedLive = useCollapsedLiveSummary(open, collapsedSessions)
+  const { summary: works } = useCollapsedLiveSummary(false, sessions)
+  const live = works.working + works.running > 0
+  const color = agentColor(useAgentLook(agent.profile, agent.connectionId))
   const rollupSpoken = formatCollapsedRollupSpoken(collapsedLive.summary, t.sidebar.row)
   const collapsedRollup = collapsedLive.summary.dominant ? (
     <PortalCollapsedRollup
@@ -312,6 +320,7 @@ function AgentCard({
           className={cn(DROP_TARGET, order.dragging && DRAGGING)}
           data-active-agent={selected ? '' : undefined}
           data-drop-hover={order.dragOver ? 'true' : undefined}
+          data-live={live ? '' : undefined}
           data-slot="agent-heading"
           data-working={collapsedLive.workingAttr}
           draggable
@@ -323,10 +332,9 @@ function AgentCard({
           onDrop={order.onDrop}
           onPointerDownCapture={order.onPointerDownCapture}
           ref={headingRef}
+          style={{ ['--agent-own' as string]: color }}
         >
-          <svg aria-hidden="true" className="portal-agent-outline">
-            <rect pathLength={1} ref={outlineRef} rx={9} ry={9} />
-          </svg>
+          <AgentEdge color={color} live={live} selected={selected} />
           <SimplifiedBotChatRow
             agent={agent}
             ariaLabel={rollupSpoken ? `${agent.label}, ${rollupSpoken}` : undefined}
@@ -671,6 +679,17 @@ export function PortalAgentGroups(props: PortalAgentGroupsProps) {
   // draft tab, so counting one would make an agent with no history read "1 chat".
   const storedChatsOf = (agent: SimplifiedAgent) => chatsOf(agent).filter(row => !row.provisional)
   const [armedMachine, setArmedMachine] = useState<null | string>(null)
+  const looks = agents.map(agent => portalAgentAvatarKey(agent.profile, agent.connectionId)).join('\n')
+
+  // Before the first paint, so a new agent never shows a picture it does not keep.
+  useLayoutEffect(() => {
+    if (looks) {
+      const picked = Object.values($portalAgentAvatars.get()).flatMap(({ index }) => placeAt(index)?.id ?? [])
+
+      givePlaces(looks.split('\n'), picked)
+    }
+  }, [looks])
+
   const machineDragOrigin = useRef<MachineDragOrigin | null>(null)
   const [dragMachine, setDragMachine] = useState<null | string>(null)
   const [dragOverMachine, setDragOverMachine] = useState<null | string>(null)
@@ -778,8 +797,7 @@ export function PortalAgentGroups(props: PortalAgentGroupsProps) {
     agent: SimplifiedAgent,
     machineKey: string,
     siblings: SimplifiedAgent[],
-    scope: string,
-    deviceOpen: boolean
+    scope: string
   ) => {
     const collapsedSessions = query
       ? chatsOf(agent)
@@ -799,7 +817,6 @@ export function PortalAgentGroups(props: PortalAgentGroupsProps) {
           </>
         )}
         collapsedSessions={collapsedSessions}
-        deviceOpen={deviceOpen}
         forcedOpen={Boolean(query)}
         hidden={isHidden(agent)}
         key={agentRowKey(agent)}
@@ -820,6 +837,7 @@ export function PortalAgentGroups(props: PortalAgentGroupsProps) {
             ? 0
             : activePortalProjects(agentPortalProjectsFor(allProjects, agentOwner(agent)).projects).length
         }
+        sessions={chatsOf(agent)}
         viewedAgentKeyOf={viewedAgentKeyOf}
       />
     )
@@ -831,13 +849,12 @@ export function PortalAgentGroups(props: PortalAgentGroupsProps) {
   const renderMachineAgents = (
     connectionId: null | string,
     machineKey: string,
-    group: SimplifiedAgent[],
-    deviceOpen: boolean
+    group: SimplifiedAgent[]
   ) => {
     const blocks = sectionsOf?.(group).filter(block => block.rows.length > 0)
 
     if (!blocks?.some(block => block.id)) {
-      return group.map(agent => renderCard(agent, machineKey, group, machineKey, deviceOpen))
+      return group.map(agent => renderCard(agent, machineKey, group, machineKey))
     }
 
     return blocks.map(block => {
@@ -860,7 +877,7 @@ export function PortalAgentGroups(props: PortalAgentGroupsProps) {
           />
           {open &&
             block.rows.map(agent =>
-              renderCard(agent, machineKey, block.rows, `${machineKey}:${block.key}`, deviceOpen)
+              renderCard(agent, machineKey, block.rows, `${machineKey}:${block.key}`)
             )}
         </div>
       )
@@ -1016,7 +1033,7 @@ export function PortalAgentGroups(props: PortalAgentGroupsProps) {
                 {() => (
                   <div className="portal-machine-agents">
                     {group.length > 0 ? (
-                      renderMachineAgents(connectionId, machineKey, group, open)
+                      renderMachineAgents(connectionId, machineKey, group)
                     ) : (
                       <div className="portal-machine-empty" data-slot="gateway-empty">
                         <p className="portal-sidebar-empty">

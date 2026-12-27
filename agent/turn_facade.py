@@ -72,6 +72,7 @@ class TurnFacadeMixin:
         from agent.agent_init_session import agent_interface
         from agent.aux_accounting import reset_accounting_context, set_accounting_context
         from agent.auxiliary_client import scoped_runtime_main
+        from agent.chat_skills import chat_skills_scope
         from agent.conversation_loop import run_conversation
         from agent.message_metadata import data_use_requirement
         from agent.portal_tags import (
@@ -181,7 +182,7 @@ class TurnFacadeMixin:
             with (bind_detached_fork_origin(getattr(self, "_turn_origin", None) or ""),
                   bind_subagent_parent(self), scoped_runtime_main({}), track_in_interrupt_scope(self),
                   bind_session_data_use(data_use_requirement(conversation_history)),
-                  bind_terminal_task(effective_task_id)):
+                  bind_terminal_task(effective_task_id), chat_skills_scope(self)):
                 try:
                     if lease is not None:
                         lease.start()

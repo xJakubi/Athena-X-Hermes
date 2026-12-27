@@ -55,7 +55,7 @@ it.each(['missing', 'wrong installation', 'wrong profile', 'removed owner'])('do
   }
 
   const { container } = render(<RoomBotAvatar connectionId="local" member={peer} name="default" />)
-  expect(container.querySelector('img')).toBeNull()
+  expect(container.querySelector('.portal-agent-orb-photo')).toBeNull()
   expect(container.querySelector('[data-slot="agent-orb"]')).toBeTruthy()
 })
 
@@ -69,7 +69,7 @@ it('repaints an open room when a stored photo changes', () => {
 
 it('keeps an unconfigured member on a generated face', () => {
   const { container } = render(<RoomBotAvatar connectionId="local" member={member} name="default" />)
-  expect(container.querySelector('img')).toBeNull()
+  expect(container.querySelector('.portal-agent-orb-photo')).toBeNull()
   expect(container.querySelector('[data-slot="agent-orb"]')).toBeTruthy()
 })
 

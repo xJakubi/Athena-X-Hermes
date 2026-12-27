@@ -1,5 +1,6 @@
 import type { PointerEvent } from 'react'
 
+import { closeThroughSlit } from '@/app/mercury/window-slit'
 import { Codicon } from '@/components/ui/codicon'
 import { cn } from '@/lib/utils'
 
@@ -72,7 +73,7 @@ export function WindowControls({ isFullscreen, isMaximized }: WindowControlsProp
           BUTTON_CLASS,
           'hover:bg-[#c42b1c] hover:text-white active:bg-[#b3271a] active:text-white dark:hover:bg-[#c42b1c]'
         )}
-        onClick={() => controls.close()}
+        onClick={() => closeThroughSlit(() => controls.close())}
         onPointerDown={stopTitlebarDrag}
         type="button"
       >

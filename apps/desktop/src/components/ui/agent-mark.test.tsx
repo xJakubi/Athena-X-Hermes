@@ -25,7 +25,7 @@ const badge = (extra?: { color?: string; image?: string; shape?: string }) => (
   </div>
 )
 
-it('draws a bot as the redesign’s circular artwork orb with its mask, index, invert flag, and size', () => {
+it('draws a bot as its place, whatever artwork an older Hermes saved for it', () => {
   $shellChoice.set(true)
   $profileColors.set({ research: '#00f279' })
   render(badge())
@@ -34,9 +34,8 @@ it('draws a bot as the redesign’s circular artwork orb with its mask, index, i
 
   expect(orb).not.toBeNull()
   expect(orb.querySelector('svg[data-bot-face], svg[data-hb-math]')).toBeNull()
-  expect(orb.dataset.mask).toBe('green')
+  expect(orb.dataset.place).toBe('mountain')
   expect(orb.dataset.avatarIndex).toBe('137')
-  expect(orb.dataset.inverted).toBe('true')
   expect(orb.style.width).toBe('24px')
   expect(orb.style.height).toBe('24px')
 })

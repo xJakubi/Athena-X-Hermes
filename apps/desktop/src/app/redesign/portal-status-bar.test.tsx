@@ -43,13 +43,12 @@ const PLUGINS = new Set(['some-plugin:item'])
 const ids = (items: readonly StatusbarItem[]) => items.map(entry => entry.id)
 
 describe('the redesign’s split of the statusbar', () => {
-  it('puts the chat’s readouts on the bar, workspace first, then plugins’, update pill last, without waiting or hidden ones', () => {
+  it('puts the chat’s readouts on the bar, workspace first, then plugins’, without the app version or waiting or hidden ones', () => {
     expect(ids(statusBarItems(BAR, PLUGINS))).toEqual([
       'workspace-cwd',
       'cache-hit-rate',
       'approval-mode',
-      'some-plugin:item',
-      'version-client'
+      'some-plugin:item'
     ])
   })
 
@@ -68,10 +67,9 @@ describe('the redesign’s split of the statusbar', () => {
       'plan-usage',
       'system-resources',
       'approval-mode',
-      'some-plugin:item',
-      'version-client'
+      'some-plugin:item'
     ])
-    expect(ids(systemStatusItems(withReadouts, PLUGINS, true))).toEqual(['agents'])
+    expect(ids(systemStatusItems(withReadouts, PLUGINS, true))).toEqual(['agents', 'version-client'])
     expect(ids(systemStatusItems(withReadouts, PLUGINS, false))).toEqual(
       expect.arrayContaining(['prompt-cache', 'plan-usage', 'system-resources'])
     )
@@ -80,34 +78,41 @@ describe('the redesign’s split of the statusbar', () => {
   it('keeps a readout the user hid in classic off the bar', () => {
     expect(ids(statusBarItems(BAR, PLUGINS, ['cache-hit-rate', 'approval-mode']))).toEqual([
       'workspace-cwd',
-      'some-plugin:item',
-      'version-client'
+      'some-plugin:item'
     ])
   })
 
-  it('keeps everything else in the System popover, minus what the chrome already carries', () => {
-    expect(ids(systemStatusItems(BAR, PLUGINS, true))).toEqual(['agents'])
+  it('keeps everything else in the System popover, the app version included, minus what the chrome already carries', () => {
+    expect(ids(systemStatusItems(BAR, PLUGINS, true))).toEqual(['agents', 'version-client'])
   })
 
-  it('lays the chips out in the user’s saved order, update pills still closing the bar', () => {
+  it('lays the chips out in the user’s saved order, the backend’s update pill still closing the bar', () => {
+    const withBackend = [item('version-backend'), ...BAR]
+    // Saved while the app version was still a chip: naming it does not bring it back.
+    const saved = ['version-backend', 'some-plugin:item', 'approval-mode', 'workspace-cwd', 'version-client']
+
     expect(
-      ids(statusBarItems(BAR, PLUGINS, [], ['some-plugin:item', 'approval-mode', 'workspace-cwd', 'version-client']))
+      ids(statusBarItems(withBackend, PLUGINS, [], saved))
       // The order never saw the cache readout: it keeps its shipped second slot.
-    ).toEqual(['some-plugin:item', 'cache-hit-rate', 'approval-mode', 'workspace-cwd', 'version-client'])
+    ).toEqual(['some-plugin:item', 'cache-hit-rate', 'approval-mode', 'workspace-cwd', 'version-backend'])
   })
 
-  it('closes the bar with the update pills, app then backend, even when the user hid them', () => {
+  it('closes the bar with the backend’s update pill alone, even when the user hid it', () => {
     const pills = [
       item('version-backend', { lockedVisible: true, toggleLabel: 'Backend version' }),
       item('version-client', { lockedVisible: true, toggleLabel: 'App version' }),
       ...BAR.filter(entry => entry.id !== 'version-client')
     ]
 
-    expect(ids(statusBarItems(pills, PLUGINS, ['version-client', 'version-backend'])).slice(-2)).toEqual([
-      'version-client',
+    expect(ids(statusBarItems(pills, PLUGINS, ['version-client', 'version-backend']))).toEqual([
+      'workspace-cwd',
+      'cache-hit-rate',
+      'approval-mode',
+      'some-plugin:item',
       'version-backend'
     ])
   })
+
   it('returns the bar’s items to the popover while it is collapsed', () => {
     expect(ids(systemStatusItems(BAR, PLUGINS, false))).toEqual([
       'workspace-cwd',
@@ -259,7 +264,7 @@ describe('right-clicking the redesign’s status bar', () => {
     expect($statusbarHiddenIds.get()).toContain('workspace-cwd')
     expect(screen.queryByText('workspace-cwd')).toBeNull()
 
-    // The bar is now only its toggle; right-clicking it still reaches the menu.
+    // The bar is now only its toggle and the clock; right-clicking it still reaches the menu.
     fireEvent.keyDown(document.body, { key: 'Escape' })
     await waitFor(() => expect(screen.queryByRole('menuitemcheckbox')).toBeNull())
 
@@ -306,7 +311,7 @@ describe('right-clicking the redesign’s status bar', () => {
   })
 })
 
-describe('Simple mode hides the redesign status bar', () => {
+describe('the redesign’s status bar frame and its clock', () => {
   beforeEach(() => {
     $shellChoice.set(true)
     setInterfaceMode('simple')
@@ -315,25 +320,75 @@ describe('Simple mode hides the redesign status bar', () => {
 
   afterEach(() => {
     cleanup()
+    setInterfaceMode('simple')
     setPortalStatusBarOpen(true)
     $shellChoice.set(null)
   })
 
-  it('renders neither the bar nor its toggle icon and clears the frame attribute in Simple mode', () => {
+  // The rail (contrib/wiring.tsx) hands the frame its chips only in Advanced with the bar open.
+  const renderFrame = (chips = false) =>
     render(
       <MemoryRouter>
         <PortalStatusBar>
-          <PortalStatusBarItems contributed={new Set()} items={[item('workspace-cwd', { toggleLabel: 'Workspace' })]} />
+          {chips && (
+            <PortalStatusBarItems
+              contributed={new Set()}
+              items={[item('workspace-cwd', { toggleLabel: 'Workspace' })]}
+            />
+          )}
         </PortalStatusBar>
       </MemoryRouter>
     )
 
-    expect(document.querySelector('[data-slot="portal-status-bar"]')).toBeNull()
-    expect(document.querySelector('[data-slot="portal-status-bar-toggle"]')).toBeNull()
-    expect(document.documentElement.hasAttribute('data-portal-status-bar')).toBe(false)
+  const frame = () => window.document.querySelector<HTMLElement>('[data-slot="portal-status-bar"]')
+  const toggle = () => window.document.querySelector<HTMLElement>('[data-slot="portal-status-bar-toggle"]')
+
+  const expectFrameEndsWithClock = () => {
+    expect(frame()?.hasAttribute('data-open')).toBe(true)
+    expect(frame()?.querySelectorAll('.studio-clock')).toHaveLength(1)
+    expect(frame()?.lastElementChild?.matches('time.studio-clock')).toBe(true)
+    expect(window.document.documentElement.hasAttribute('data-portal-status-bar')).toBe(true)
+  }
+
+  it('keeps the frame, its clock and the frame attribute in Simple mode, without the toggle', () => {
+    renderFrame()
+
+    expectFrameEndsWithClock()
+    expect(toggle()).toBeNull()
+    expect(frame()?.children).toHaveLength(1)
   })
 
-  it('surfaces bar readouts inside PortalSystemStatus while Simple mode hides the bar', () => {
+  it('ends with the clock after the chips and the toggle while open in Advanced', () => {
+    setInterfaceMode('advanced')
+    renderFrame(true)
+
+    expectFrameEndsWithClock()
+    expect(screen.getByText('workspace-cwd')).toBeTruthy()
+    expect(toggle()?.getAttribute('aria-expanded')).toBe('true')
+  })
+
+  it('keeps the frame, its clock and the frame attribute while collapsed, with the toggle that opens it', () => {
+    setInterfaceMode('advanced')
+    setPortalStatusBarOpen(false)
+    renderFrame()
+
+    expectFrameEndsWithClock()
+    expect(toggle()?.getAttribute('aria-expanded')).toBe('false')
+    expect(toggle()?.getAttribute('aria-label')).toBe('Open status bar')
+  })
+
+  it('renders nothing and clears the frame attribute in the classic shell', () => {
+    renderFrame()
+    expect(window.document.documentElement.hasAttribute('data-portal-status-bar')).toBe(true)
+
+    act(() => $shellChoice.set(false))
+
+    expect(frame()).toBeNull()
+    expect(window.document.querySelector('.studio-clock')).toBeNull()
+    expect(window.document.documentElement.hasAttribute('data-portal-status-bar')).toBe(false)
+  })
+
+  it('surfaces bar readouts inside PortalSystemStatus while Simple mode keeps the chips off the bar', () => {
     render(
       <MemoryRouter>
         <PortalSystemStatus contributed={PLUGINS} items={BAR} />
@@ -373,7 +428,7 @@ describe('reordering the redesign’s status bar', () => {
     item('workspace-cwd', { toggleLabel: 'Workspace' }),
     item('cache-hit-rate', { toggleLabel: 'Cache hit rate' }),
     item('approval-mode', { toggleLabel: 'Approval mode' }),
-    item('version-client', { lockedVisible: true, toggleLabel: 'App version' })
+    item('version-backend', { lockedVisible: true, toggleLabel: 'Backend version' })
   ]
 
   // The bar portals into the body: query from the render's base element.
@@ -414,7 +469,7 @@ describe('reordering the redesign’s status bar', () => {
     $statusbarOrder.set(['approval-mode', 'workspace-cwd', 'cache-hit-rate'])
     renderBar()
 
-    expect(chipOrder()).toEqual(['approval-mode', 'workspace-cwd', 'cache-hit-rate', 'version-client'])
+    expect(chipOrder()).toEqual(['approval-mode', 'workspace-cwd', 'cache-hit-rate', 'version-backend'])
   })
 
   it('moves a chip with the keyboard and remembers it', async () => {
@@ -438,15 +493,15 @@ describe('reordering the redesign’s status bar', () => {
     fireEvent.keyDown(workspace, { code: 'Space', key: ' ' })
 
     await waitFor(() =>
-      expect(chipOrder()).toEqual(['cache-hit-rate', 'workspace-cwd', 'approval-mode', 'version-client'])
+      expect(chipOrder()).toEqual(['cache-hit-rate', 'workspace-cwd', 'approval-mode', 'version-backend'])
     )
     expect($statusbarOrder.get().slice(0, 2)).toEqual(['cache-hit-rate', 'workspace-cwd'])
   })
 
-  it('keeps the update pills out of the sortable row', () => {
+  it('keeps the backend’s update pill out of the sortable row', () => {
     renderBar()
 
-    const pill = chip('version-client')
+    const pill = chip('version-backend')
 
     expect(pill.hasAttribute('aria-roledescription')).toBe(false)
     expect(pill.hasAttribute('tabindex')).toBe(false)
@@ -501,7 +556,7 @@ describe('reordering the redesign’s status bar', () => {
 
     expect($statusbarOrder.get()).toEqual([])
     expect($statusbarHiddenIds.get()).toEqual(['cache-hit-rate'])
-    expect(chipOrder()).toEqual(['workspace-cwd', 'approval-mode', 'version-client'])
+    expect(chipOrder()).toEqual(['workspace-cwd', 'approval-mode', 'version-backend'])
     expect(screen.getByRole('menuitem', { name: 'Reset order' }).hasAttribute('data-disabled')).toBe(true)
   })
 
@@ -519,7 +574,7 @@ describe('reordering the redesign’s status bar', () => {
       toggleLabel: 'Approval mode',
       variant: 'menu'
     }),
-    item('version-client', { lockedVisible: true, toggleLabel: 'App version' })
+    item('version-backend', { lockedVisible: true, toggleLabel: 'Backend version' })
   ]
 
   const press = (target: Element | Document, type: 'pointerDown' | 'pointerMove' | 'pointerUp', clientX: number) =>
@@ -550,7 +605,7 @@ describe('reordering the redesign’s status bar', () => {
     press(root.ownerDocument, 'pointerUp', 95)
     await settleMove()
 
-    expect(chipOrder()).toEqual(['approval-mode', 'workspace-cwd', 'version-client'])
+    expect(chipOrder()).toEqual(['approval-mode', 'workspace-cwd', 'version-backend'])
     expect($statusbarOrder.get().slice(0, 2)).toEqual(['approval-mode', 'workspace-cwd'])
     expect(trigger.getAttribute('data-state')).toBe('closed')
     expect(screen.queryByRole('menuitem', { name: 'Home' })).toBeNull()
@@ -587,7 +642,7 @@ describe('reordering the redesign’s status bar', () => {
     press(root.ownerDocument, 'pointerUp', 95)
     await settleMove()
 
-    expect(chipOrder()).toEqual(['workspace-cwd', 'approval-mode', 'version-client'])
+    expect(chipOrder()).toEqual(['workspace-cwd', 'approval-mode', 'version-backend'])
     expect($statusbarOrder.get()).toEqual([])
   })
 
@@ -616,7 +671,7 @@ describe('reordering the redesign’s status bar', () => {
     touch(root.ownerDocument, 'pointerUp', 95)
     await settleMove()
 
-    expect(chipOrder()).toEqual(['approval-mode', 'workspace-cwd', 'version-client'])
+    expect(chipOrder()).toEqual(['approval-mode', 'workspace-cwd', 'version-backend'])
     expect(trigger.getAttribute('data-state')).toBe('closed')
   })
 
@@ -672,7 +727,7 @@ describe('reordering the redesign’s status bar', () => {
     renderBar([
       item('workspace-cwd', { toggleLabel: 'Workspace', variant: 'action' }),
       item('approval-mode', { toggleLabel: 'Approval mode', variant: 'action' }),
-      item('version-client', { lockedVisible: true, toggleLabel: 'App version' })
+      item('version-backend', { lockedVisible: true, toggleLabel: 'Backend version' })
     ])
 
     // An overlay under the bar, following the lib/escape-layers.ts contract.

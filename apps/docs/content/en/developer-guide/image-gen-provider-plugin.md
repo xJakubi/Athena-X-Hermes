@@ -120,7 +120,8 @@ class MyBackendImageGenProvider(ImageGenProvider):
         # text-only: {"modalities": ["text"], "max_reference_images": 0}.
         # Optional keys: "supports_upscale" (bool) adds an `upscale` param, and
         # "creative_controls" lists the controls you honor from `creativity`,
-        # `intensity`, `complexity`, `movement`, `thinking`, `resolution`. Only declared controls appear
+        # `intensity`, `complexity`, `movement`, `thinking`, `resolution`, `size`, `quality`,
+        # `background`, `output_format`. Only declared controls appear
         # in the schema and reach generate() as kwargs. "source_image_role": "style"
         # tells the model that image inputs set the look and are not edited.
         return {"modalities": ["text", "image"], "max_reference_images": 4}
@@ -239,6 +240,23 @@ Full contract in `agent/image_gen_provider.py`. The methods you'll typically ove
 | `default_model()` | — | first from `list_models()` | Fallback when no model is configured |
 | `get_setup_schema()` | — | minimal | Picker metadata + env-var prompts |
 | `generate(prompt, aspect_ratio, **kwargs)` | ✅ | — | The call |
+| `get_settings()` | — | `None` | Endpoint, deployments and whether a key is set, for a settings form |
+| `plan_settings(changes)` | — | raises `ValueError` | Validates edited settings and returns the `ImageSettingsPlan` to write |
+| `test_connection()` | — | "no connection test" | `{ok, message}` from a check that bills nothing |
+
+### Every option in the gateway's Images methods
+
+A provider whose `capabilities()` has an `options` entry is also served by the `images.*` gateway methods
+(`images.capabilities`, `images.settings.get`, `images.settings.set`, `images.test`, `images.create`,
+`images.cancel`, `images.list`), which a client uses to offer every option instead of the agent tool's few. It
+must implement the three settings methods above, and `generate()` then also receives `n`, `mask`,
+`output_compression`, `moderation`, `complexity` and `partial_images`, plus two callbacks: `on_partial(index,
+b64)` for each preview and `is_cancelled()`, to poll while waiting. Refuse a bad option with
+`error_type="invalid_argument"` and a `param` key naming it. The shapes are in
+`tui_gateway/contracts/images.py`; `plugins/image_gen/azure-foundry/` is the reference implementation.
+
+Successful results of every plugin provider are recorded with their prompt and settings, and `images.list`
+returns them. A result that is a bare URL, with no file in the generated-image cache, is not recorded.
 
 ## Response format
 

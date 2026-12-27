@@ -103,7 +103,13 @@
    (DESIGN.md, quiet motion). */
 :root[data-shell='portal']
   .discovery-welcome:has(.discovery-welcome-places:hover, .discovery-welcome-places :focus-visible)
-  > :not(.discovery-welcome-places),
+  > :is(
+    .discovery-welcome-eyebrow,
+    .discovery-welcome-heading,
+    .discovery-welcome-lead,
+    .discovery-welcome-actions,
+    .discovery-welcome-footnote
+  ),
 :root[data-shell='portal'] .discovery-welcome-places:is(:hover, :has(:focus-visible)) > li:not([data-active]) {
   opacity: var(--portal-backdrop-opacity);
 }

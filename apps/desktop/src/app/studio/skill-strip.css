@@ -1,0 +1,142 @@
+.skill-strip {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.skill-strip button {
+  display: flex;
+  height: 1.625rem;
+  align-items: center;
+  gap: 0.5rem;
+  padding-inline: 0.5rem 0.625rem;
+  border-radius: var(--studio-corner);
+  color: var(--portal-text-tertiary);
+  cursor: pointer;
+  font-size: 0.8125rem;
+}
+
+.skill-strip button:hover {
+  background: var(--portal-raw-ink-5);
+  color: var(--portal-text-primary);
+}
+
+.skill-strip button:active {
+  scale: 0.97;
+}
+
+/* The lamp: hollow when off, lit and slightly swollen when on. */
+.skill-strip [role='switch']::before {
+  width: 0.5rem;
+  height: 0.5rem;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  content: '';
+  transition:
+    scale 0.6s var(--studio-spring),
+    background-color 0.12s ease,
+    box-shadow 0.3s ease;
+}
+
+.skill-strip [aria-checked='true'] {
+  background: var(--portal-raw-ink-7);
+  color: var(--portal-text-primary);
+}
+
+.skill-strip [aria-checked='true']::before {
+  border-color: var(--portal-text-brand);
+  background: var(--portal-text-brand);
+  box-shadow: 0 0 0.625rem var(--portal-text-brand);
+  scale: 1.2;
+}
+
+.skill-panel {
+  display: flex;
+  width: min(34rem, 92vw);
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.625rem;
+}
+
+.skill-panel ul {
+  /* On the list: the popover sets its own height limit inline. */
+  max-height: min(25rem, 50vh);
+  margin: 0;
+  overflow-y: auto;
+  padding: 0;
+  list-style: none;
+}
+
+.skill-panel li {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.5rem 0.375rem;
+  border-top: 1px solid var(--portal-stroke-hairline);
+}
+
+.skill-panel li:first-child {
+  border-top: 0;
+}
+
+.skill-panel li > div:first-child {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+}
+
+.skill-panel b {
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+.skill-panel li span {
+  overflow: hidden;
+  color: var(--portal-text-quaternary);
+  font-size: 0.75rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.skill-panel .skill-none {
+  color: var(--portal-text-tertiary);
+  font-size: 0.8125rem;
+}
+
+.subchat-panel li {
+  padding: 0;
+}
+
+.subchat-panel li button {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.5rem 0.375rem;
+  cursor: pointer;
+  text-align: start;
+}
+
+.subchat-panel li button:hover {
+  background: var(--portal-raw-ink-5);
+}
+
+.subchat-panel b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.subchat-panel li span {
+  flex: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skill-strip [role='switch']::before {
+    transition: none;
+  }
+}

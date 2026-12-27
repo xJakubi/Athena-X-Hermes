@@ -13,6 +13,7 @@ from contextvars import ContextVar
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
+from agent.profile_card import prompt_block as _profile_card_block
 from utils import atomic_write_text
 from approval.threat_patterns import first_threat_message as _first_threat_message
 
@@ -276,6 +277,9 @@ class MemoryStore:
                                "further additions are blocked until it is back under the limit.",
                                path.name, count, limit)
             self._system_prompt_snapshot[target] = self._render_block(target, [_sanitize(e, path.name) for e in entries])
+        # What the user wrote about themselves rides with what the agent noted about them: one snapshot, one gate.
+        self._system_prompt_snapshot["user"] = "\n\n".join(
+            block for block in (self._system_prompt_snapshot["user"], _profile_card_block()) if block)
 
     @staticmethod
     @contextmanager
@@ -688,7 +692,7 @@ class MemoryStore:
 
     def format_for_system_prompt(self, target: str) -> Optional[str]:
         """Frozen load-time snapshot (NOT live state — mid-session writes don't touch
-        it, preserving the prefix cache); None if empty."""
+        it, preserving the prefix cache); None if empty. ``user`` ends with the profile card."""
         return self._system_prompt_snapshot.get(target, "") or None
 
     def _success_response(self, target: str, message: str | None = None, **extra) -> dict[str, Any]:

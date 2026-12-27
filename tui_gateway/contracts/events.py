@@ -20,7 +20,8 @@ from typing import Literal
 from pydantic import Field
 
 from .base import JsonValue, Payload, WireEnum
-from .common import MessageReaction, PlanGauge, SessionLiveInfo, SubagentStatus, ToolLabel, ToolLabelKind, Usage
+from .common import (MessageReaction, PlanGauge, SessionLiveInfo, SessionSkillState, SubagentStatus, ToolLabel,
+                     ToolLabelKind, Usage)
 from .config_free_tier_control import FreeTierChallengePayload, SessionControlSnapshot
 from .registry import event
 
@@ -579,6 +580,16 @@ event("tip.show", TipShowPayload, doc="Point at a desktop element with a one-lin
 # ── session lifecycle ─────────────────────────────────────────────────────────────────────────
 
 
+class SessionSkillsChangedPayload(Payload):
+    """``gateway/session_skills.py``: every choice this chat now has; a skill not named follows the config."""
+
+    states: dict[str, SessionSkillState]
+
+
+event("session.skills.changed", SessionSkillsChangedPayload,
+      doc="A viewer changed which skills this chat uses; refetch `session.skills` for the full list.")
+
+
 # SessionLiveInfo is a Result (it is also the ``info`` of create/resume/activate); the registry only
 # needs ``model_validate`` and the generator renders one TS type either way.
 event("session.info", SessionLiveInfo,  # type: ignore[arg-type]
@@ -730,6 +741,10 @@ class SubagentEventPayload(Payload):
     summary: str | None = None
     duration_seconds: float | None = None
     tool_preview: str | None = None
+    # subagent.tool on a file: its whole path, the first line read, and the start of what is written.
+    tool_path: str | None = None
+    tool_line: int | None = None
+    tool_text: str | None = None
 
 
 for _name, _doc in (
@@ -1001,7 +1016,8 @@ __all__ = [
     "PreviewOpenPayload", "PreviewRestartProgressPayload", "ProfileSessionsChangePayload",
     "ProjectsChangedPayload", "ReactionPayload", "ResumePhaseStatus",
     "ReviewSummaryPayload", "SessionControlSnapshot", "SessionControlUpdatePayload",
-    "SessionReclaimedPayload", "SessionResumeProgressPayload", "SessionTitlePayload",
+    "SessionReclaimedPayload", "SessionResumeProgressPayload", "SessionSkillsChangedPayload",
+    "SessionTitlePayload",
     "SessionUsagePayload", "SessionsChangedPayload",
     "SetupReadyPayload", "SideAgentCompletePayload", "SkinPayload", "StatusUpdatePayload",
     "StreamDeltaPayload", "SubagentEventPayload", "SubagentOutputTailEntry", "TerminalClosePayload",

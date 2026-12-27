@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import abc
 import logging
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -27,6 +28,14 @@ VALID_ASPECT_RATIOS: tuple[str, ...] = ("landscape", "square", "portrait")
 DEFAULT_ASPECT_RATIO = "landscape"
 
 
+@dataclass(frozen=True)
+class ImageSettingsPlan:
+    """What saving a provider's settings writes: dotted config.yaml keys, and ``.env`` names (``None`` removes)."""
+
+    config: dict[str, Any] = field(default_factory=dict)
+    secrets: dict[str, Optional[str]] = field(default_factory=dict)
+
+
 class ImageGenProvider(CatalogProviderBase):
     """Abstract base class for an image generation backend. Subclasses implement
     :attr:`name` and :meth:`generate`; ``list_models`` entries may add
@@ -36,12 +45,34 @@ class ImageGenProvider(CatalogProviderBase):
         """``modalities`` (``"text"`` and/or ``"image"``) and ``max_reference_images``; optionally
         ``supports_upscale`` (bool), ``creative_controls`` (names from the tool's creative-control
         vocabulary: ``creativity``, ``intensity``, ``complexity``, ``movement``, ``thinking``,
-        ``resolution``) and
+        ``resolution``, ``size``, ``quality``, ``background``, ``output_format``) and
         ``source_image_role`` (``"style"`` when image inputs set the look and are not edited). Surfaced in the
         dynamic tool schema so the model knows when ``image_url`` / ``upscale`` / each control is
         honored, and only declared controls are passed to :meth:`generate`; the text-only default
-        keeps non-overriding providers backward compatible."""
+        keeps non-overriding providers backward compatible.
+
+        ``options`` (``tui_gateway/contracts/images.py::ImageOptions``) opts in to the ``images.*`` gateway
+        methods: every option it lists is a :meth:`generate` keyword, as are ``mask``, ``on_partial(index,
+        b64)`` and ``is_cancelled()``; a refused option answers ``error_type: invalid_argument`` + ``param``."""
         return {"modalities": ["text"], "max_reference_images": 0}
+
+    def get_settings(self) -> Optional[dict[str, Any]]:
+        """Connection settings for a settings form (``contracts/images.py::ImageSettings``): never a secret,
+        only whether one is set. ``None`` when there is nothing to edit."""
+        return None
+
+    def plan_settings(self, changes: dict[str, Any]) -> ImageSettingsPlan:
+        """Validate edited settings and say what to write; ``ValueError`` carries the user-facing reason."""
+        raise ValueError(f"{self.display_name} has no settings to save here.")
+
+    def connection_to_share(self) -> dict[str, Any]:
+        """The working connection as :meth:`plan_settings` takes it, key included, to save it in another profile.
+        Never leaves this process."""
+        raise ValueError(f"{self.display_name} has no settings to share.")
+
+    def test_connection(self) -> dict[str, Any]:
+        """``{ok, message, error_type?}`` from a check that generates (and bills) nothing."""
+        return {"ok": False, "message": f"{self.display_name} has no connection test.", "error_type": "unsupported"}
 
     @abc.abstractmethod
     def generate(

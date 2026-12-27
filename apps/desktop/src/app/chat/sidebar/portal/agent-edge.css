@@ -1,0 +1,85 @@
+/* The agent cards in the Studio look: a dark plate, the agent's place, and liquid metal in the agent's colour round the one
+   in use (agent-edge.tsx). Other themes keep upstream's cards. */
+.portal-agent-edge {
+  display: none;
+}
+
+:root[data-shell='portal']:is([data-hermes-theme='studio'], [data-hermes-theme^='studio-accent-']) {
+  --portal-sidebar-agent-radius: var(--studio-corner);
+  --portal-sidebar-agent-avatar-radius: 3px;
+  --portal-sidebar-agent-fill: linear-gradient(#16171a, #16171a);
+  --portal-sidebar-agent-fill-open: linear-gradient(#1a1b20, #1a1b20);
+  --portal-sidebar-agent-fill-bot: var(--portal-sidebar-agent-fill-open);
+  --portal-sidebar-agent-rule: transparent;
+  --portal-sidebar-agent-rule-open: transparent;
+  --portal-sidebar-agent-rule-bot: transparent;
+  --portal-sidebar-agent-shadow: none;
+
+  & .portal-agent-edge {
+    position: absolute;
+    z-index: -1;
+    display: block;
+    border-radius: inherit;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  /* The glow reaches past the card, and there is no texture left to clip. */
+  & .portal-sidebar [data-slot='agent-heading'] {
+    overflow: visible;
+  }
+
+  & .portal-sidebar [data-slot='agent-heading']::before {
+    content: none;
+  }
+
+  & [data-slot='agent-heading']:is([data-active-agent], [data-live]) > .portal-agent-edge[data-flat] {
+    box-shadow: inset 0 0 0 1.5px var(--agent-own);
+  }
+
+  /* Working: light runs over the picture, and the line that says so takes the agent's colour. */
+  & [data-slot='agent-heading'][data-live] .portal-agent-orb::after {
+    position: absolute;
+    animation: agent-shine 1.3s ease-in-out infinite;
+    background: linear-gradient(105deg, transparent 30%, #ffffffb0 50%, transparent 70%);
+    content: '';
+    inset: 0;
+    mix-blend-mode: soft-light;
+  }
+
+  & [data-slot='agent-heading'][data-working] .portal-agent-subtitle {
+    color: var(--agent-own);
+  }
+}
+
+/* The full card's measures: 54 px with a 38 px picture. Slim and rows (data-portal-sidebar) and small windows keep theirs. */
+@media (min-width: 640px) {
+  :root[data-shell='portal']:is([data-hermes-theme='studio'], [data-hermes-theme^='studio-accent-']):not([data-portal-sidebar]) {
+    --portal-sidebar-agent-avatar: 2.375rem;
+    --portal-sidebar-agent-gap: 0.75rem;
+    --portal-sidebar-agent-pad-block: 0.5rem;
+    --portal-sidebar-agent-pad-start: 0.5625rem;
+  }
+}
+
+@keyframes agent-shine {
+  from {
+    translate: -130% 0;
+  }
+
+  to {
+    translate: 130% 0;
+  }
+}
+
+:root[data-renderer-animations-paused] [data-slot='agent-heading'] .portal-agent-orb::after {
+  animation: none !important;
+  content: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-slot='agent-heading'] .portal-agent-orb::after {
+    animation: none !important;
+    content: none !important;
+  }
+}

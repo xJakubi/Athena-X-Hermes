@@ -1606,13 +1606,9 @@
   box-shadow: 0 0 0 1px var(--portal-stroke-hairline);
 }
 
-:root[data-shell='portal'] [data-portal-composer] .portal-voice-avatar > .portal-agent-orb > :is(.portal-agent-orb-art, .portal-agent-orb-photo) {
+:root[data-shell='portal'] [data-portal-composer] .portal-voice-avatar > .portal-agent-orb > :is(.portal-agent-orb-place, .portal-agent-orb-photo) {
   animation: portal-voice-drift var(--portal-motion-drift) ease-in-out infinite;
   transform: scale(1.18);
-}
-
-:root[data-shell='portal'] [data-portal-composer] .portal-voice-avatar > .portal-agent-orb > .portal-agent-orb-tint {
-  animation: none;
 }
 
 :root[data-shell='portal'] [data-portal-composer] .portal-voice-status {
@@ -1818,7 +1814,7 @@
 @media (prefers-reduced-motion: reduce) {
   :root[data-shell='portal'] [data-portal-composer] .portal-voice-avatar::before,
   :root[data-shell='portal'] [data-portal-composer] .portal-voice-avatar > .portal-agent-orb,
-  :root[data-shell='portal'] [data-portal-composer] .portal-voice-avatar > .portal-agent-orb > .portal-agent-orb-art,
+  :root[data-shell='portal'] [data-portal-composer] .portal-voice-avatar > .portal-agent-orb > .portal-agent-orb-place,
   :root[data-shell='portal'] [data-portal-composer] .portal-voice-avatar > .portal-agent-orb > .portal-agent-orb-photo,
   :root[data-shell='portal'] [data-portal-composer] .portal-dictation-wave-bar,
   :root[data-shell='portal'] [data-portal-composer] .portal-mic-wave-bar,
@@ -1860,7 +1856,7 @@
   [data-portal-composer]
   .portal-voice-avatar
   > .portal-agent-orb
-  > .portal-agent-orb-art,
+  > .portal-agent-orb-place,
 :root[data-shell='portal'][data-renderer-animations-paused]
   [data-portal-composer]
   .portal-voice-avatar

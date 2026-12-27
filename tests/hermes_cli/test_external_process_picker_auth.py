@@ -103,3 +103,17 @@ def test_a_signed_out_row_names_its_next_step_and_a_tcp_agent_stays_selectable(p
     tcp_row = {"slug": tcp.name, "models": ["remote-model"]}
     _apply_picker_hints([tcp_row])
     assert tcp_row["authenticated"] is True and "warning" not in tcp_row
+
+
+def test_a_cli_the_user_vouches_for_is_usable_while_its_login_cannot_be_read(picker_profile, monkeypatch):
+    profile, _credential, _context = picker_profile
+    config = Path(os.environ["HERMES_HOME"]) / "config.yaml"
+    config.write_text(config.read_text() + "model_catalog:\n  trusted_cli_providers: [Picker-ACP]\n")
+    row = {"slug": profile.name, "models": ["acme-model"]}
+    _apply_picker_hints([row])
+    assert row["authenticated"] is True and "warning" not in row
+
+    # Its word does not stand in for the program itself.
+    monkeypatch.setattr(auth, "get_external_process_provider_status", lambda _slug: {"configured": False})
+    _apply_picker_hints([row])
+    assert row["authenticated"] is False

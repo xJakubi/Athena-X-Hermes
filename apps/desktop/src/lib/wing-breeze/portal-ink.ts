@@ -44,9 +44,28 @@ export function useWingInk(elementRef?: { current: HTMLElement | null }): string
     // Read once on mount: the marker and styled headline exist after commit.
     read()
     if (typeof MutationObserver === 'undefined') {return}
-    const observer = new MutationObserver(read)
+
+    // Asked right away, the browser would have to restyle the whole page in the middle of whatever changed it (folding
+    // the sidebar writes to the root twice). Once that frame is out, the answer is there for free.
+    let frame = 0
+    let timer = 0
+
+    const readLater = () => {
+      cancelAnimationFrame(frame)
+      window.clearTimeout(timer)
+      frame = requestAnimationFrame(() => {
+        timer = window.setTimeout(read)
+      })
+    }
+
+    const observer = new MutationObserver(readLater)
     observer.observe(document.documentElement, { attributeFilter: INK_ATTRIBUTES, attributes: true })
-    return () => observer.disconnect()
+
+    return () => {
+      observer.disconnect()
+      cancelAnimationFrame(frame)
+      window.clearTimeout(timer)
+    }
   }, [elementRef])
 
   return ink

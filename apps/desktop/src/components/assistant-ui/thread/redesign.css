@@ -264,7 +264,7 @@
   justify-content: center;
   overflow: hidden;
   border: 1.5px solid var(--portal-surface-stage);
-  border-radius: var(--portal-radius-round);
+  border-radius: 3px;
   background: var(--portal-surface-stage);
 }
 
@@ -726,7 +726,8 @@
   border-color: var(--ui-stroke-secondary);
 }
 
-:root[data-shell='portal'] .composer-human-message :has(> [data-slot='aui_user-message-text']) {
+/* The ancestor is checked first, inside :is(): a bare :has() would be asked of every element on the page. */
+:is(:root[data-shell='portal'] .composer-human-message *):has(> [data-slot='aui_user-message-text']) {
   min-height: 0;
 }
 

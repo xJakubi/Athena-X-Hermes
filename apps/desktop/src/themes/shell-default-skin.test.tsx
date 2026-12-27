@@ -33,17 +33,17 @@ afterEach(() => {
   seen = null
 })
 
-it('paints the redesign in its own palette until the user picks a skin, without saving one', () => {
+it('paints the redesign in Studio until the user picks a skin, without saving one', () => {
   mount()
-  expect(seen?.themeName).toBe('portal')
-  expect(seen?.defaultThemeName).toBe('portal')
+  expect(seen?.themeName).toBe('studio')
+  expect(seen?.defaultThemeName).toBe('studio')
 
   act(() => $shellChoice.set(false))
   expect(seen?.themeName).toBe('nous')
   expect(seen?.defaultThemeName).toBe('nous')
 
   act(() => $shellChoice.set(true))
-  expect(seen?.themeName).toBe('portal')
+  expect(seen?.themeName).toBe('studio')
   expect(window.localStorage.getItem(SKIN_KEY)).toBeNull()
 })
 
@@ -57,12 +57,13 @@ it('keeps an explicit pick in both shells', () => {
   expect(seen?.defaultThemeName).toBe('nous')
 })
 
-it("lists exactly main's skins, in main's order, in classic and adds Portal only in the redesign", () => {
+it("lists Studio first in both shells, then main's skins in main's order, and Portal only in the redesign", () => {
   mount()
-  expect(seen?.availableThemes[0]?.name).toBe('portal')
+  expect(seen?.availableThemes.slice(0, 3).map(theme => theme.name)).toEqual(['studio', 'portal', 'nous'])
 
   act(() => $shellChoice.set(false))
   expect(seen?.availableThemes.map(theme => theme.name)).toEqual([
+    'studio',
     'nous',
     'github',
     'catppuccin',

@@ -1,4 +1,3 @@
-import { useStore } from '@nanostores/react'
 import { useQuery } from '@tanstack/react-query'
 import {
   memo,
@@ -19,6 +18,7 @@ import { Button } from '@/components/ui/button'
 import { Codicon } from '@/components/ui/codicon'
 import { SearchField } from '@/components/ui/search-field'
 import { Sheet, SheetCloseButton, SheetContent, SheetTitle } from '@/components/ui/sheet'
+import { useAgentLook } from '@/components/ui/use-agent-look'
 import { getGlobalModelOptions } from '@/hermes'
 import { useI18n } from '@/i18n'
 import { catalogProviderMatches } from '@/lib/model-options'
@@ -26,9 +26,8 @@ import { PORTAL_AGENT_MASKS } from '@/lib/portal-profile-color'
 import { useRootAttribute } from '@/lib/root-attribute'
 import { asText } from '@/lib/text'
 import { setMainModelAssignment } from '@/store/model-assignment'
-import { $portalAgentAvatars, resolvePortalAgentAvatar } from '@/store/portal-agent-avatar'
 import { persistPortalAgentAppearance } from '@/store/portal-agent-avatar-sync'
-import { $profileColors, profileLabel } from '@/store/profile'
+import { profileLabel } from '@/store/profile'
 import type { ProfileInfo } from '@/types/hermes'
 
 import { enumOptionsFor } from '../settings/helpers'
@@ -388,15 +387,8 @@ export function NameColorSheet({
 }) {
   const copy = useAgentOverviewCopy()
   const { t } = useI18n()
-  const colors = useStore($profileColors)
-  const storedAvatars = useStore($portalAgentAvatars)
-  const current = resolvePortalAgentAvatar(
-    owner.profile,
-    storedAvatars,
-    colors,
-    undefined,
-    owner.connectionId
-  ).mask.id
+  const { image, mask } = useAgentLook(owner.profile, owner.connectionId)
+  const current = mask.id
   const [selected, setSelected] = useState(current)
   const [pending, setPending] = useState<null | string>(null)
   const [error, setError] = useState(false)
@@ -460,21 +452,24 @@ export function NameColorSheet({
             {t.profiles.rename}
           </Button>
         </div>
-        <div aria-label={copy.nameColor} className="agent-sheet-swatches" role="group">
-          {PORTAL_AGENT_MASKS.map(mask => (
-            <button
-              aria-label={mask.label}
-              aria-pressed={selected === mask.id}
-              className="agent-sheet-swatch"
-              data-selected={selected === mask.id ? '' : undefined}
-              disabled={saving}
-              key={mask.id}
-              onClick={() => void choose(mask.hue, mask.id)}
-              style={{ color: mask.token }}
-              type="button"
-            />
-          ))}
-        </div>
+        {/* A place brings its own colour; only a photo needs one picked. */}
+        {image ? (
+          <div aria-label={copy.nameColor} className="agent-sheet-swatches" role="group">
+            {PORTAL_AGENT_MASKS.map(mask => (
+              <button
+                aria-label={mask.label}
+                aria-pressed={selected === mask.id}
+                className="agent-sheet-swatch"
+                data-selected={selected === mask.id ? '' : undefined}
+                disabled={saving}
+                key={mask.id}
+                onClick={() => void choose(mask.hue, mask.id)}
+                style={{ color: mask.token }}
+                type="button"
+              />
+            ))}
+          </div>
+        ) : null}
       </section>
       <div className="agent-sheet-card agent-name-color-card">
         <PortalAvatarRow label={copy.nameColor} owner={owner} />

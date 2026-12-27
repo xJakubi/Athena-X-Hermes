@@ -13,7 +13,11 @@ import {
 
 import { useTourMarker } from '@/app/chat/tour-marker'
 import { useHudComposerDrag } from '@/app/hud/composer-drag'
+import { DecodeLayer } from '@/app/live-stage/decode-layer'
+import { LiveStage } from '@/app/live-stage/live-stage'
 import { ComposerSurfaceBacking } from '@/app/redesign/composer-surface-backing'
+import { SkillStrip } from '@/app/studio/skill-strip'
+import { Subchats } from '@/app/studio/subchats'
 import { composerFloatingStrip, composerInputBacking, composerSurfaceRing } from '@/components/chat/composer-dock'
 import { useSetupChatView } from '@/components/onboarding/first-run/assembly'
 import { OnboardingSkip } from '@/components/onboarding/skip-setup'
@@ -142,8 +146,6 @@ import {
 } from './url-refs'
 import { VoiceActivity, VoicePlaybackActivity } from './voice-activity'
 
-
-
 /** The Portal/Classic surface split (body, input a11y label, classic-only dictation banner), kept
  *  out of ChatBar's own branch count. `portal` is the simplified composer, not the HUD. */
 function composerSurfaceMode(
@@ -239,7 +241,11 @@ function ComposerAboveStrip({
   return (
     <div className={cn(composerFloatingStrip, 'px-[5px] pb-1.5 empty:hidden')} data-slot="composer-above">
       {connection?.notice && (
-        <ComposerConnectionNotice machine={connection.connectionName} message={connection.notice} onRetry={connection.retry} />
+        <ComposerConnectionNotice
+          machine={connection.connectionName}
+          message={connection.notice}
+          onRetry={connection.retry}
+        />
       )}
       <SendTargetHint />
       <ActionBadges sessionId={statusSessionId} />
@@ -418,17 +424,20 @@ function canBrowseForwardHistory(sessionLoading: boolean, sessionId: null | stri
   return !sessionLoading && isBrowsingHistory(sessionId)
 }
 
-function handleComposerEscape(event: KeyboardEvent<HTMLDivElement>, state: {
-  awaitingInput: boolean
-  busy: boolean
-  exitQueuedEdit: (action: 'cancel' | 'save') => boolean
-  haltRun: () => unknown
-  pendingReply: boolean
-  queueEdit: boolean
-  replySessionKey: null | string | undefined
-  sessionLoading: boolean
-  voiceStatus: 'idle' | 'recording' | 'transcribing'
-}): void {
+function handleComposerEscape(
+  event: KeyboardEvent<HTMLDivElement>,
+  state: {
+    awaitingInput: boolean
+    busy: boolean
+    exitQueuedEdit: (action: 'cancel' | 'save') => boolean
+    haltRun: () => unknown
+    pendingReply: boolean
+    queueEdit: boolean
+    replySessionKey: null | string | undefined
+    sessionLoading: boolean
+    voiceStatus: 'idle' | 'recording' | 'transcribing'
+  }
+): void {
   // Editing a queued turn → Esc cancels the edit, restoring the prior draft.
   if (state.queueEdit) {
     event.preventDefault()
@@ -540,9 +549,7 @@ export function ChatBar({
   const activeQueueSessionKey = useComposerQueueScopeKey(queueSessionKey, sessionId, freshDraftKey)
   // Same durable key the transcript's message actions file a pending reply under.
   const replySessionKey = scope.sessionKey
-  const pendingReply = useStoreSelector($replyTargets, targets =>
-    Boolean(replySessionKey && targets[replySessionKey])
-  )
+  const pendingReply = useStoreSelector($replyTargets, targets => Boolean(replySessionKey && targets[replySessionKey]))
   const guidedChat = useSetupChatView()
   const statusDrawer = useStatusDrawer(activeQueueSessionKey, { compact: compactSheet.enabled, setupChat: guidedChat })
   const { codingDrawerId, collapsed: statusDrawerCollapsed, statusDrawerId, toggle: toggleStatusDrawer } = statusDrawer
@@ -611,7 +618,9 @@ export function ChatBar({
   const { t } = useI18n()
   const connectionUnusable = composerConnectionUnusable(connection)
   const { backendTransition, disabled, inputDisabled, reconnecting } = useComposerConnection(
-    gatewayDisabled, profile, connectionUnusable
+    gatewayDisabled,
+    profile,
+    connectionUnusable
   )
   // Runtime-bound controls (send, model/effort switch, queue actions) stay off
   // while the next chat's runtime is still coming up: the props beside them are
@@ -740,7 +749,11 @@ export function ChatBar({
 
   const hasComposerPayload = hasText || attachments.length > 0
   const { cardWaiting } = useCardWaitingSubmit(sessionId ?? null, busy, hasComposerPayload)
-  const replyPaused = queueableReplyPause(useReplyPaused(activeQueueSessionKey, sessionId), connectionUnusable, backendTransition)
+  const replyPaused = queueableReplyPause(
+    useReplyPaused(activeQueueSessionKey, sessionId),
+    connectionUnusable,
+    backendTransition
+  )
 
   const { busyAction, canSteer, canSubmit } = deriveBusySubmitState({
     attachmentCount: attachments.length,
@@ -766,17 +779,30 @@ export function ChatBar({
 
   const drop = useComposerDrop({
     fileGeneration: draft.fileGeneration,
-    cwd, inputDisabled, insertInlineRefs, onAttachDroppedItems, recordUndoPoint, requestMainFocus, sessionId,
+    cwd,
+    inputDisabled,
+    insertInlineRefs,
+    onAttachDroppedItems,
+    recordUndoPoint,
+    requestMainFocus,
+    sessionId,
     queueEntryId: queueEdit?.entryId,
     sessionKey: activeQueueSessionKey
   })
   const { dragActive, handleDragEnter, handleDragLeave, handleDragOver, handleDrop } = drop
   const { blockPendingPaste, handleFilePaste, handleInputDragOver, handleInputDrop } = drop
-  const exitQueuedEdit = (action: 'cancel' | 'save') => (action === 'cancel' || !blockPendingPaste()) && exitEdit(action)
+  const exitQueuedEdit = (action: 'cancel' | 'save') =>
+    (action === 'cancel' || !blockPendingPaste()) && exitEdit(action)
 
   const blockEnter = composerEnterGuard({
-    blockPendingPaste, disabled, replyPaused, sessionLoading, placeholder,
-    notice: connection?.notice, loading: t.assistant.thread.loadingSession, title: t.settings.quickEntry.sendFailed
+    blockPendingPaste,
+    disabled,
+    replyPaused,
+    sessionLoading,
+    placeholder,
+    notice: connection?.notice,
+    loading: t.assistant.thread.loadingSession,
+    title: t.settings.quickEntry.sendFailed
   })
 
   const { queueDraft, steerDraft, submitDraft } = useComposerSubmit({
@@ -1525,7 +1551,11 @@ export function ChatBar({
     <ComposerControls
       autoSpeak={autoSpeak}
       busy={busy}
-      {...pausedReplyControls(activePausedReply(replyPaused, sessionLoading), busyAction, canSteer ? () => steerDraft('steer') : undefined)}
+      {...pausedReplyControls(
+        activePausedReply(replyPaused, sessionLoading),
+        busyAction,
+        canSteer ? () => steerDraft('steer') : undefined
+      )}
       canSubmit={canSubmit}
       cardWaiting={cardWaiting}
       compactModelPill={poppedOut || compactPill}
@@ -1620,6 +1650,7 @@ export function ChatBar({
         trigger={trigger}
       />
       <PromptSuggestionHint editorRef={editorRef} suggestion={promptSuggestion} />
+      {surfaceMode.portal && <DecodeLayer editorRef={editorRef} />}
       <ComposerDirectiveActions editorRef={editorRef} />
       <ComposerStateInput />
     </div>
@@ -1655,6 +1686,7 @@ export function ChatBar({
           style={composerDockStyle(poppedOut, popoutPosition)}
         >
           {landing?.above}
+          {surfaceMode.portal && <LiveStage cwd={cwd ?? null} sessionId={statusSessionId} />}
           {/* Aligned to the composer SURFACE, which sits inside the composer's
               5px transparent grab margin — so both strips carry the same inset
               and share one left edge with it. */}
@@ -1899,7 +1931,10 @@ export function ChatBar({
                       draftRef={draftRef}
                       guidedChat={guidedChat}
                       input={input}
-                      inputRowClass={cn('composer-input-row grid w-full', controlRowGridClass(singleColumn, redesigned || stacked))}
+                      inputRowClass={cn(
+                        'composer-input-row grid w-full',
+                        controlRowGridClass(singleColumn, redesigned || stacked)
+                      )}
                       model={state.model}
                       onChangeCwd={onChangeCwd}
                       onRemoveAttachment={onRemoveAttachment}
@@ -1928,6 +1963,8 @@ export function ChatBar({
               the pop-out drag region. Same px as the strip above, so the two
               bracket the composer on one vertical line. */}
           <div className={cn(composerFloatingStrip, 'px-[5px] pt-1.5 empty:hidden')}>
+            {surfaceMode.portal && <SkillStrip sessionId={statusSessionId} />}
+            {surfaceMode.portal && <Subchats />}
             <ContribSlot area={COMPOSER_AREAS.underside} />
           </div>
         </div>

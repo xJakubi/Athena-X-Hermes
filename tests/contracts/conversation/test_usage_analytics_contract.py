@@ -13,9 +13,11 @@ from typing import Any, Optional
 import pytest
 
 from persistence import SessionId
+from persistence.conversation.lineage import CompressionChild
 from persistence.conversation.messages import NewMessage
-from persistence.conversation.sessions import NewSession
+from persistence.conversation.sessions import NewSession, SessionLineageKind
 from persistence.conversation.usage import BillingRoute, TokenCounts, UsageDelta
+from session_rules.turns import HOOK_WAKE_PREFIX, MAX_ITERATIONS_SUMMARY_REQUEST
 
 C = 1_750_000_000.0  # the window bound every case reads at
 FAR = C + 10 * 86400  # a bound after every seeded session
@@ -205,6 +207,73 @@ def test_session_tool_calls_by_route_counts_null_cells_as_zero(backend, scope_a)
     ])
     # CONTRACT: an empty window reads no rows.
     assert tool_calls(started_after=FAR) == []
+
+
+def _day(at: float) -> str:
+    return time.strftime("%Y-%m-%d", time.localtime(at))
+
+
+def test_user_messages_by_day_counts_what_a_person_sent_on_its_own_day(backend, scope_a):
+    store = backend.open(scope_a)
+    midnight = time.mktime((*time.localtime(C)[:3], 0, 0, 0, 0, 0, -1))
+    _session(backend, scope_a, store, "d-long", C - 30 * 86400)  # began before the window; its messages decide
+    for at in (midnight - 86400, midnight - 0.5, midnight, midnight + 0.5):
+        store.messages.append(SessionId("d-long"), NewMessage("user", f"at {at}", at))
+    _session(backend, scope_a, store, "d-tg", C, source="telegram")
+    store.messages.append(SessionId("d-tg"), NewMessage("user", [{"type": "text", "text": "look"}], midnight + 9))
+    store.messages.append(SessionId("d-tg"), NewMessage("assistant", "seen", midnight + 10))
+    store.messages.append(SessionId("d-tg"), NewMessage("tool", "ok", midnight + 11, tool_name="terminal", tool_call_id="x"))
+    # CONTRACT: messages at or after the bound, one row per local calendar day of the MESSAGE, ordered by day.
+    assert store.usage_analytics.user_messages_by_day(since=midnight - 1) == [
+        {"day": _day(midnight - 1), "messages": 1}, {"day": _day(midnight), "messages": 3}]
+    # CONTRACT: a session whose source is excluded counts nothing; an empty window reads no rows.
+    assert store.usage_analytics.user_messages_by_day(since=midnight, exclude_sources=("telegram", "nope")) == [
+        {"day": _day(midnight), "messages": 2}]
+    assert store.usage_analytics.user_messages_by_day(since=FAR) == []
+
+
+def test_user_messages_by_day_leaves_out_subagents_and_rows_no_person_sent(backend, scope_a):
+    store = backend.open(scope_a)
+
+    def child(session_id: str, **fields: Any) -> None:
+        store.sessions.create(NewSession(SessionId(session_id), "cli", parent_session_id=SessionId("p"), **fields))
+        store.messages.append(SessionId(session_id), NewMessage("user", f"to {session_id}", C + 50))
+
+    _session(backend, scope_a, store, "p", C)
+    child("delegate", lineage_kind=SessionLineageKind.DELEGATE)
+    child("unmarked-child")
+    assert store.usage_analytics.user_messages_by_day(since=C) == []
+    for index, fields in enumerate((
+        {"content": "a notice", "display_kind": "internal_notification"}, {"content": "a widget's prompt", "display_kind": "hidden"},
+        {"content": "someone else in the group", "observed": True}, {"content": ""},
+        {"content": "[CONTEXT COMPACTION \u2014 REFERENCE ONLY] earlier turns", "compressed_summary": True},
+        {"content": "[CONTEXT SUMMARY]: from an old build"}, {"content": MAX_ITERATIONS_SUMMARY_REQUEST},
+        {"content": f"{HOOK_WAKE_PREFIX} Output 1."},
+    )):
+        store.messages.append(SessionId("p"), NewMessage("user", timestamp=C + 60 + index, **fields))
+    # CONTRACT: subagent runs, notifications, hidden prompts, observed messages, empty rows, handoff summaries and
+    # Hermes's own prompts are nobody's messages.
+    assert store.usage_analytics.user_messages_by_day(since=C) == []
+    child("fork", lineage_kind=SessionLineageKind.BRANCH)
+    store.messages.append(SessionId("p"), NewMessage("user", "stop, use the other file", C + 90, display_kind="steer"))
+    # CONTRACT: a branch is the person's own chat, and a mid-turn steer is their message.
+    assert store.usage_analytics.user_messages_by_day(since=C) == [{"day": _day(C), "messages": 2}]
+
+
+def test_user_messages_by_day_counts_a_copied_message_once_and_a_rewound_one_not_at_all(backend, scope_a):
+    store = backend.open(scope_a)
+    _session(backend, scope_a, store, "root", C)
+    for index, text in enumerate(("one", "two", "three")):
+        store.messages.append(SessionId("root"), NewMessage("user", text, C + index, message_uid=f"u-{index}"))
+        store.messages.append(SessionId("root"), NewMessage("assistant", "ok", C + index + 0.5))
+    store.messages.rewind_user_turn(SessionId("root"), -1)
+    kept = NewMessage("user", "two", C + 1, message_uid="u-1")
+    store.lineage.publish_compression_child(
+        SessionId("root"), CompressionChild(SessionId("tip"), "cli"),
+        [NewMessage("user", "summary", C + 200, compressed_summary=True), kept], require_compression_lease=False)
+    store.messages.append(SessionId("tip"), NewMessage("user", "four", C + 300))
+    # CONTRACT: "one", "two" (stored in both segments) and "four"; the undone "three" is gone from the chat.
+    assert store.usage_analytics.user_messages_by_day(since=C) == [{"day": _day(C), "messages": 3}]
 
 
 # ── dashboard reads over per-call usage rows ──────────────────────────────────

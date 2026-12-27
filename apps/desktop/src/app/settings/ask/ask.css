@@ -1,0 +1,308 @@
+/* The settings home: one bar to ask in, the settings that melt out of it, and the short list of every page. */
+
+.ask {
+  position: relative;
+  z-index: 1;
+  margin-inline: calc(-1 * var(--portal-settings-inset, 0px));
+  padding-top: 0.75rem;
+  color: var(--portal-text-primary);
+  container: ask / inline-size;
+}
+
+/* Large enough for three cards from the start: a canvas that grew with them would be made anew on every frame. */
+.ask-metal {
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 auto;
+  height: 27rem;
+  pointer-events: none;
+}
+
+/* The metal is dark in every theme, so what stands on it is always light. */
+.ask:not([data-plain]) :is(.ask-bar, .ask-card) {
+  --portal-text-primary: rgb(242 243 247);
+  --portal-text-secondary: rgb(242 243 247 / 74%);
+  --portal-text-tertiary: rgb(242 243 247 / 62%);
+  --portal-stroke-field: rgb(242 243 247 / 20%);
+  --ui-text-primary: var(--portal-text-primary);
+  --ui-text-secondary: var(--portal-text-secondary);
+  --ui-text-tertiary: var(--portal-text-tertiary);
+  --dt-foreground: var(--portal-text-primary);
+  --dt-muted-foreground: var(--portal-text-tertiary);
+  color: var(--portal-text-primary);
+  color-scheme: dark;
+}
+
+.ask-bar {
+  display: flex;
+  height: 4rem;
+  align-items: center;
+  gap: 0.875rem;
+  padding-inline: 1.5rem 0.875rem;
+  border-radius: var(--studio-corner);
+  cursor: text;
+}
+
+.ask-bar input {
+  min-width: 0;
+  height: 100%;
+  flex: 1;
+  border: 0;
+  background: none;
+  caret-color: #6ea8ff;
+  color: inherit;
+  font-size: 1.25rem;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  outline: none;
+}
+
+.ask-bar input::placeholder {
+  color: var(--portal-text-tertiary);
+}
+
+.ask-lens {
+  width: 1.25rem;
+  height: 1.25rem;
+  flex: none;
+  color: var(--portal-text-secondary);
+}
+
+.ask-clear {
+  display: grid;
+  width: 2.25rem;
+  height: 2.25rem;
+  flex: none;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--portal-text-secondary);
+}
+
+.ask-clear:hover {
+  color: var(--portal-text-primary);
+}
+
+.ask-clear svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.ask :is(.ask-clear, .ask-page):focus-visible {
+  outline: 2px solid #6ea8ff;
+  outline-offset: 2px;
+}
+
+.ask-hint {
+  margin: 0;
+  padding: 1rem 1.5rem 0;
+  color: var(--portal-text-secondary);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+/* Between two words nothing fits for a moment; that is not worth saying at once. */
+.ask-nothing {
+  animation: ask-say 0.2s 0.45s both;
+}
+
+@keyframes ask-say {
+  from {
+    opacity: 0;
+  }
+}
+
+.ask-cards {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0.875rem 0 0;
+  list-style: none;
+}
+
+.ask-card {
+  display: flex;
+  min-height: 4.5rem;
+  align-items: center;
+  gap: 1.25rem;
+  padding: 0.75rem 1.5rem;
+  border-radius: var(--studio-corner);
+}
+
+/* The metal decides when they are seen; before its first frame they are not. */
+.ask:not([data-plain]) .ask-card {
+  opacity: 0;
+}
+
+.ask-words {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+  gap: 0.1875rem;
+}
+
+.ask-name {
+  display: flex;
+  min-width: 0;
+  align-items: baseline;
+  gap: 0.625rem;
+}
+
+.ask-name strong {
+  overflow: hidden;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ask-page {
+  flex: none;
+  border-radius: 3px;
+  color: #6ea8ff;
+  font-size: 0.75rem;
+  line-height: 1.35;
+}
+
+.ask-page:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.1875rem;
+}
+
+.ask-words p {
+  display: -webkit-box;
+  overflow: hidden;
+  margin: 0;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  color: var(--portal-text-secondary);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+.ask-does {
+  display: flex;
+  max-width: 60%;
+  flex: none;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.875rem;
+}
+
+.ask-range {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+}
+
+.ask-slider {
+  width: 7.5rem;
+}
+
+.ask-select {
+  max-width: 11rem;
+}
+
+.ask-value {
+  min-width: 2.5rem;
+  color: var(--portal-text-secondary);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+.ask-fact {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.ask-settled {
+  color: var(--portal-text-secondary);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+/* No graphics card to draw metal with: the same bar and cards with a plain edge. */
+.ask[data-plain] :is(.ask-bar, .ask-card) {
+  background: var(--portal-surface-card);
+  box-shadow: inset 0 0 0 1px var(--portal-stroke-field);
+}
+
+@container ask (max-width: 34rem) {
+  .ask-metal {
+    height: 38rem;
+  }
+
+  .ask-card {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.75rem;
+  }
+
+  .ask-does {
+    max-width: none;
+    justify-content: space-between;
+  }
+}
+
+/* ── The short list of all pages ── */
+
+.settings-home.settings-home-compact {
+  gap: 1.25rem;
+  padding-top: 0;
+}
+
+.settings-home-compact .settings-home-row {
+  min-height: calc(2.25rem - 2 * var(--portal-row-trim, 0px));
+  padding-block: 0.25rem;
+}
+
+.settings-home-compact .settings-home-row .global-settings-link-row-text {
+  display: flex;
+  align-items: baseline;
+  gap: 1rem;
+}
+
+.settings-home-compact .settings-home-row .global-settings-link-row-title {
+  flex: 0 0 11.5rem;
+}
+
+.settings-home-compact .settings-home-row .global-settings-link-row-description {
+  min-width: 0;
+  flex: 1;
+}
+
+.settings-home-compact .global-settings-card {
+  padding-block: 0.375rem;
+}
+
+.settings-home-compact .settings-home-group {
+  display: grid;
+  gap: 0.5rem;
+}
+
+/* The heading says enough on a short list; the longer line stays for screen readers. */
+.settings-home-compact .portal-section-description {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* The bar below is the search; this one still leads to everything else, so it keeps to its icon and keys. */
+.settings-home-search-small.settings-home-search {
+  width: auto;
+}
+
+.settings-home-search-small .settings-home-search-label {
+  display: none;
+}
+
+@media (max-width: 39.999rem) {
+  .settings-home-compact .settings-home-row .global-settings-link-row-description {
+    display: none;
+  }
+}

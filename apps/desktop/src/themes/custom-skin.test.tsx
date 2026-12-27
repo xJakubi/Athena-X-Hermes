@@ -9,6 +9,7 @@ import { $shellChoice } from '@/store/shell-variant'
 
 import { __resetBackendSkinSync, ingestBackendSkin } from './backend-sync'
 import { type ThemeContextValue, ThemeProvider, useTheme } from './context'
+import { studioTheme } from './studio'
 
 let seen: ThemeContextValue | null = null
 
@@ -37,9 +38,14 @@ afterEach(() => {
   seen = null
 })
 
-it('leaves the default Portal skin without a custom-skin switch', () => {
+it('marks the unpicked Studio default as a custom skin and leaves a picked Portal without the switch', () => {
   mount()
 
+  expect(seen?.themeName).toBe('studio')
+  expect(window.document.documentElement.dataset.hermesTheme).toBe('studio')
+  expect(window.document.documentElement.dataset.customSkin).toBe('')
+
+  act(() => seen?.setTheme('portal'))
   expect(seen?.themeName).toBe('portal')
   expect(window.document.documentElement.dataset.hermesTheme).toBe('portal')
   expect(window.document.documentElement.hasAttribute('data-custom-skin')).toBe(false)
@@ -67,6 +73,8 @@ it('marks every non-Portal skin, both modes, and clears it when Portal returns',
 
 it('follows a highlight preview and restores the committed skin on clear', () => {
   mount()
+  act(() => seen?.setTheme('portal'))
+  expect(window.document.documentElement.hasAttribute('data-custom-skin')).toBe(false)
 
   act(() => seen?.previewTheme('nous', 'dark'))
   expect(window.document.documentElement.dataset.customSkin).toBe('')
@@ -95,6 +103,8 @@ it('keeps the Portal artwork gallery visible but disabled on a non-Portal skin',
   const radios = () => Array.from(gallery()?.querySelectorAll<HTMLInputElement>('input[type="radio"]') ?? [])
   const copy = appearanceOverviewCopy('en')
 
+  // Portal is the one skin portal-artwork.css paints an artwork for, whatever the default is.
+  act(() => seen?.setTheme('portal'))
   expect(gallery()).not.toBeNull()
   expect(gallery()!.disabled).toBe(false)
   expect(container.textContent).not.toContain(copy.artworkDisabledNote)
@@ -135,7 +145,7 @@ describe('multiplexed secondary-profile backend skins (HADESK-628)', () => {
     window.localStorage.clear()
   })
 
-  it('paints a secondary profile seeded backend skin when that profile has no Desktop pick, and restores Portal on default', () => {
+  it('paints a secondary profile seeded backend skin when that profile has no Desktop pick, and restores Studio on default', () => {
     __resetBackendSkinSync()
     $activeGatewayProfile.set('hermes-contributor')
     $connection.set({
@@ -146,7 +156,7 @@ describe('multiplexed secondary-profile backend skins (HADESK-628)', () => {
     } as never)
 
     mount()
-    expect(seen?.themeName).toBe('portal')
+    expect(seen?.themeName).toBe('studio')
 
     // gateway.ready arrives with hermes-contributor's active skin from profile_skins.
     act(() => ingestBackendSkin(synthwave, { apply: false, profile: 'hermes-contributor' }))
@@ -156,7 +166,7 @@ describe('multiplexed secondary-profile backend skins (HADESK-628)', () => {
     expect(window.document.documentElement.dataset.customSkin).toBe('')
     expect(window.document.documentElement.style.getPropertyValue('--theme-background-seed')).toBe('#262335')
 
-    // Switching back to default (stock display.skin: default) paints Portal without custom-skin.
+    // Switching back to default (stock display.skin: default) paints the shell's own default.
     act(() => {
       $activeGatewayProfile.set('default')
       $connection.set({
@@ -167,8 +177,12 @@ describe('multiplexed secondary-profile backend skins (HADESK-628)', () => {
       } as never)
     })
 
-    expect(seen?.themeName).toBe('portal')
-    expect(window.document.documentElement.hasAttribute('data-custom-skin')).toBe(false)
+    expect(seen?.themeName).toBe('studio')
+    expect(window.document.documentElement.dataset.hermesTheme).toBe('studio')
+    expect(window.document.documentElement.dataset.customSkin).toBe('')
+    expect(window.document.documentElement.style.getPropertyValue('--theme-background-seed')).toBe(
+      studioTheme.colors.background
+    )
 
     // Explicit Desktop pick on hermes-contributor wins over a reconnect gateway.ready seed.
     act(() => {

@@ -6,15 +6,7 @@ import { useNavigate } from 'react-router'
 
 import { useConnectionsCopy } from '@/app/capabilities/connectors/redesign/connections-copy'
 import { toolsRoute } from '@/app/capabilities/tools-route'
-import {
-  HUD_HEADING,
-  HUD_ITEM,
-  HUD_NOTE,
-  HUD_NOTE_VARIANT,
-  HUD_POSITION,
-  HUD_SURFACE,
-  HUD_TEXT
-} from '@/app/floating-hud'
+import { HUD_HEADING, HUD_ITEM, HUD_NOTE, HUD_NOTE_VARIANT, HUD_TEXT } from '@/app/floating-hud'
 import { SESSION_IMPORT_ROUTE } from '@/app/routes'
 import { leaveIntro } from '@/components/onboarding/first-run/intro'
 import { codiconIcon } from '@/components/ui/codicon'
@@ -129,6 +121,8 @@ import { interfaceModePaletteRow } from './interface-mode-rows'
 import { MarketplaceThemePage } from './marketplace-theme-page'
 import { useOldNameRows } from './old-name-rows'
 import { PetInlineToggle, PetPalettePage } from './pet-palette-page'
+import { createPour, type Pour } from './search-metal'
+import { SearchPanel, SearchSlab, useMetalReady } from './search-panel'
 import { settingsDestinationItems } from './settings-destinations'
 import { useUpdateRowLabel } from './use-update-row-label'
 
@@ -615,14 +609,18 @@ export function CommandPalette() {
   const open = useStore($commandPaletteOpen)
   const [mounted, setMounted] = useState(open)
   const [openCount, setOpenCount] = useState(0)
+  const [pour] = useState(createPour)
+
+  useMetalReady()
 
   const retire = useCallback(() => {
     // Only retire the body if the palette is still closed — a reopen mid-fade
     // must not unmount the fresh instance.
     if (!$commandPaletteOpen.get()) {
+      pour.reset()
       setMounted(false)
     }
-  }, [])
+  }, [pour])
 
   useEffect(() => {
     if (open) {
@@ -642,7 +640,7 @@ export function CommandPalette() {
 
   return (
     <DialogPrimitive.Root onOpenChange={setCommandPaletteOpen} open={open}>
-      {mounted && <CommandPaletteBody key={openCount} onExited={retire} />}
+      {mounted && <CommandPaletteBody key={openCount} onExited={retire} pour={pour} />}
     </DialogPrimitive.Root>
   )
 }
@@ -708,7 +706,7 @@ function usePaletteInputs() {
   }
 }
 
-function CommandPaletteBody({ onExited }: { onExited: () => void }) {
+function CommandPaletteBody({ onExited, pour }: { onExited: () => void; pour: Pour }) {
   useEnsurePaletteProjects()
   const { t, locale } = useI18n()
   const portal = usePortalShell()
@@ -1753,94 +1751,75 @@ function CommandPaletteBody({ onExited }: { onExited: () => void }) {
   }
 
   return (
-    <DialogPrimitive.Portal>
-      {/* Transparent overlay: keeps click-away + focus trap, but no dim/blur. */}
-      <DialogPrimitive.Overlay className="fixed inset-0 z-(--z-over-modal)" />
-      <DialogPrimitive.Content
-        aria-describedby={undefined}
-        className={cn(
-          HUD_POSITION,
-          HUD_SURFACE,
-          'z-(--z-over-modal-content) w-[min(34rem,calc(100vw-2rem))] overflow-hidden duration-150 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:slide-in-from-top-2 data-[state=open]:zoom-in-95'
+    <SearchPanel onExited={onExited} pour={pour} stirredBy={`${page ?? ''}/${search}`}>
+      <DialogPrimitive.Title className="sr-only">{t.commandCenter.paletteTitle}</DialogPrimitive.Title>
+      <Command className="bg-transparent" loop shouldFilter={false}>
+        <HighlightWatcher onValue={handleHighlight} />
+        {activePage && (
+          <button
+            className="flex w-full items-center gap-1.5 px-6 py-1.5 text-left text-xs text-muted-foreground transition-colors hover:text-foreground"
+            onClick={goBack}
+            type="button"
+          >
+            <ChevronLeft className="size-3.5" />
+            <span>{t.commandCenter.back}</span>
+            <span className="text-muted-foreground/50">/</span>
+            <span className="font-medium text-foreground">{activePage.title}</span>
+          </button>
         )}
-        // The close animation finishing is what retires this whole subtree —
-        // the CSS owns the duration, not a hardcoded timer. Guarded on the
-        // content itself (descendants animate too) and on the closed state, so
-        // an OPEN animation never unmounts the palette we just opened.
-        onAnimationEnd={event => {
-          if (event.target === event.currentTarget && event.currentTarget.dataset.state === 'closed') {
-            onExited()
-          }
-        }}
-      >
-        <DialogPrimitive.Title className="sr-only">{t.commandCenter.paletteTitle}</DialogPrimitive.Title>
-        <Command className="bg-transparent" loop shouldFilter={false}>
-          <HighlightWatcher onValue={handleHighlight} />
-          {activePage && (
-            <button
-              className="flex w-full items-center gap-1.5 border-b border-border px-3 py-1.5 text-left text-xs text-muted-foreground transition-colors hover:text-foreground"
-              onClick={goBack}
-              type="button"
-            >
-              <ChevronLeft className="size-3.5" />
-              <span>{t.commandCenter.back}</span>
-              <span className="text-muted-foreground/50">/</span>
-              <span className="font-medium text-foreground">{activePage.title}</span>
-            </button>
+        <CommandInput
+          className={HUD_TEXT}
+          onKeyDown={event => {
+            // Capture modifiers before cmdk's Enter fires onSelect (which
+            // swipes the inviting MouseEvent and hands us nothing).
+            noteSelectMods(event)
+
+            if (!activePage) {
+              return
+            }
+
+            // In a submenu: Esc and empty-input Backspace step back out
+            // instead of closing the whole palette.
+            if (event.key === 'Escape' || (event.key === 'Backspace' && search === '')) {
+              event.preventDefault()
+              event.stopPropagation()
+              goBack()
+
+              return
+            }
+          }}
+          onValueChange={setSearch}
+          placeholder={placeholder}
+          ref={inputRef}
+          right={page === 'pets' ? <PetInlineToggle /> : undefined}
+          value={search}
+        />
+        <CommandList className="dt-portal-scrollbar">
+          <SearchSlab />
+          {/* Server-driven pages render their own list; the rest show groups. */}
+          {page === 'pets' ? (
+            <PetPalettePage
+              onGenerate={() => {
+                closeCommandPalette()
+                openPetGenerate()
+              }}
+              search={search}
+            />
+          ) : page === 'install-theme' ? (
+            <MarketplaceThemePage onPickTheme={setTheme} search={search} />
+          ) : (
+            <PaletteGroups
+              bindings={bindings}
+              groups={visibleGroups}
+              modHeld={modHeld}
+              noResultsLabel={t.commandCenter.noResults}
+              onSelectItem={handleSelect}
+              onSelectMods={noteSelectMods}
+              search={search}
+            />
           )}
-          <CommandInput
-            className={HUD_TEXT}
-            onKeyDown={event => {
-              // Capture modifiers before cmdk's Enter fires onSelect (which
-              // swipes the inviting MouseEvent and hands us nothing).
-              noteSelectMods(event)
-
-              if (!activePage) {
-                return
-              }
-
-              // In a submenu: Esc and empty-input Backspace step back out
-              // instead of closing the whole palette.
-              if (event.key === 'Escape' || (event.key === 'Backspace' && search === '')) {
-                event.preventDefault()
-                event.stopPropagation()
-                goBack()
-
-                return
-              }
-            }}
-            onValueChange={setSearch}
-            placeholder={placeholder}
-            ref={inputRef}
-            right={page === 'pets' ? <PetInlineToggle /> : undefined}
-            value={search}
-          />
-          <CommandList className="dt-portal-scrollbar max-h-[min(20rem,56vh)]">
-            {/* Server-driven pages render their own list; the rest show groups. */}
-            {page === 'pets' ? (
-              <PetPalettePage
-                onGenerate={() => {
-                  closeCommandPalette()
-                  openPetGenerate()
-                }}
-                search={search}
-              />
-            ) : page === 'install-theme' ? (
-              <MarketplaceThemePage onPickTheme={setTheme} search={search} />
-            ) : (
-              <PaletteGroups
-                bindings={bindings}
-                groups={visibleGroups}
-                modHeld={modHeld}
-                noResultsLabel={t.commandCenter.noResults}
-                onSelectItem={handleSelect}
-                onSelectMods={noteSelectMods}
-                search={search}
-              />
-            )}
-          </CommandList>
-        </Command>
-      </DialogPrimitive.Content>
-    </DialogPrimitive.Portal>
+        </CommandList>
+      </Command>
+    </SearchPanel>
   )
 }

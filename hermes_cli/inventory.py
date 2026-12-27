@@ -943,13 +943,24 @@ def _filter_explicit_provider_rows(rows: list[dict], ctx: ConfigContext) -> list
             if (slug := str(row.get("slug", "")).strip().lower()) and _is_explicit(row, slug)]
 
 
+def _trusted_cli_providers() -> list[str]:
+    from hermes_cli.config import load_config
+
+    trusted = (load_config().get("model_catalog") or {}).get("trusted_cli_providers")
+    return [str(slug).strip().lower() for slug in trusted] if isinstance(trusted, list) else []
+
+
 def _external_process_signed_in(slug: str) -> bool:
-    """True when an external-process provider has verified CLI credentials."""
+    """True when an external-process provider has verified CLI credentials, or the user vouches for its CLI in
+    ``model_catalog.trusted_cli_providers``: GitHub's keeps its login where nothing can read it. Signed out, the
+    first message says so."""
     try:
         from hermes_cli.auth import PROVIDER_REGISTRY, get_external_process_provider_status
         pconfig = PROVIDER_REGISTRY.get(slug)
-        return bool(pconfig and pconfig.auth_type == "external_process"
-                    and get_external_process_provider_status(slug).get("auth_verified"))
+        if not pconfig or pconfig.auth_type != "external_process":
+            return False
+        status = get_external_process_provider_status(slug)
+        return bool(status.get("auth_verified") or (status.get("configured") and slug in _trusted_cli_providers()))
     except Exception:
         return False
 

@@ -58,6 +58,9 @@ import { recordMessagingSourceTooltipShown } from '@/store/sidebar-messaging'
 
 import { PIN_DROP_SELECTOR, startSessionDrag, UNPIN_DROP_SELECTOR } from '../session-drag'
 
+import { startFeed } from './live-windows/feed'
+import { LiveRow, OpenFrame } from './live-windows/live-row'
+import { useRowSortable } from './live-windows/row-sortable'
 import { mergeVisibleReorder } from './order'
 import {
   capAgentChats,
@@ -87,7 +90,7 @@ import {
 } from './portal/portal-subagent-popover'
 import { PortalTypeLabel } from './portal/portal-type-label'
 import { deleteProvisionalChat, NEW_SESSION_DRAFT_ID } from './provisional-chats'
-import { type OutsideDrop, ReorderableList, shellOwnsPress, useSortableBindings } from './reorderable-list'
+import { type OutsideDrop, ReorderableList, shellOwnsPress } from './reorderable-list'
 import { SessionActionsMenu, SessionContextMenu } from './session-actions-menu'
 import { resolveSessionRowClick } from './session-row-gesture'
 import { SessionRowSlot } from './session-row-slots'
@@ -580,7 +583,7 @@ interface SessionRowProps extends Omit<
   surface: ListSurface
   now: number
   /** Drag bindings and the keyboard move, when the list can be reordered. */
-  sortable?: ReturnType<typeof useSortableBindings>
+  sortable?: ReturnType<typeof useRowSortable>
   onMove?: (row: SessionInfo, step: -1 | 1) => void
   /** Set when rendered as an indented branch row beneath its parent chat. */
   branchParent?: SessionInfo | null
@@ -637,7 +640,7 @@ function useRowMenuPlacement() {
 
 /** A row of a list the user can arrange: dragged by the row itself, or moved with Alt+Up/Down. */
 const SortableSessionRow = memo(function SortableSessionRow(props: SessionRowProps) {
-  return <SessionRow {...props} sortable={useSortableBindings(sessionRowKey(props.row))} />
+  return <SessionRow {...props} sortable={useRowSortable(sessionRowKey(props.row))} />
 })
 
 /**
@@ -724,17 +727,24 @@ function StoredSessionRow({
 
   // The row element can be replaced while this row stays mounted (a twin drops its context-menu
   // wrapper), so the release follows the element, not the component.
-  const attachRow = useCallback((rowEl: HTMLDivElement | null) => {
-    rowRef.current = rowEl
+  const holdRow = sortable?.rowRef
 
-    return () => {
-      rowRef.current = null
+  const attachRow = useCallback(
+    (rowEl: HTMLDivElement | null) => {
+      rowRef.current = rowEl
+      holdRow?.(rowEl)
 
-      if (rowEl) {
-        releaseSubagentPopoverAnchor(rowEl)
+      return () => {
+        rowRef.current = null
+        holdRow?.(null)
+
+        if (rowEl) {
+          releaseSubagentPopoverAnchor(rowEl)
+        }
       }
-    }
-  }, [])
+    },
+    [holdRow]
+  )
 
   const pinned = props.pinnedIds.has(sessionRowKey(row))
   const ambiguous = props.ambiguousIds.has(row.id)
@@ -781,22 +791,23 @@ function StoredSessionRow({
     </span>
   )
 
+  const activate = (event: MouseEvent<HTMLElement>) =>
+    activateSessionRow({
+      event,
+      navigate,
+      ...storedRowClickMutations(ambiguous, actions.onArchive, pin.click),
+      onResumeSession: props.onResumeSession,
+      row,
+      surface
+    })
+
   const button = (
     <div
       aria-current={selected ? 'page' : undefined}
       className="portal-session-row"
       data-archived={archived.attr}
       data-working={liveTurn ? 'true' : undefined}
-      onClick={event =>
-        activateSessionRow({
-          event,
-          navigate,
-          ...storedRowClickMutations(ambiguous, actions.onArchive, pin.click),
-          onResumeSession: props.onResumeSession,
-          row,
-          surface
-        })
-      }
+      onClick={activate}
       // Alt+Up/Down moves the row a place, the keyboard's way to the order a drag makes.
       onKeyDown={
         onMove &&
@@ -931,6 +942,14 @@ function StoredSessionRow({
       style={sortable?.style}
     >
       {button}
+      <LiveRow
+        activeAgents={activeSubagents}
+        onOpenChat={activate}
+        rowId={row.id}
+        selected={selected}
+        state={dotState}
+        twin={ambiguous}
+      />
       {!ambiguous && (
         <Tooltip>
           <SessionActionsMenu {...actions} {...menu.placement} onOpenChange={menu.onOpenChange}>
@@ -1016,6 +1035,7 @@ function ProvisionalSessionRow({
             <SessionRowSlot area={SESSION_ROW_AREAS.trailing} sessionId={sessionPinId(row)} />
           </span>
         </div>
+        {selected && <OpenFrame />}
         <Tooltip>
           <ActionsMenu
             {...menu.placement}
@@ -1173,6 +1193,9 @@ export function SimplifiedSessionList({
   )
   const foldStatusOf = new Map(sessions.map((row, index) => [row.id, foldStatus[index]]))
   const now = useMinuteClock(true)
+
+  useEffect(startFeed, [])
+
   const surface: ListSurface = props.searching ? 'search' : props.showAgent ? 'pinned' : 'agent'
   const isPinned = (row: SessionInfo) => props.pinnedIds.has(sessionRowKey(row))
   const [expandedBranchParents, setExpandedBranchParents] = useState<Record<string, boolean>>({})

@@ -9,6 +9,7 @@ import {
   emptyProviderSentinelKey,
   isProviderSentinel,
   modelVisibilityKey,
+  newestPerTier,
   resolveVisibleKeys,
   setProviderVisibility,
   toggleModelVisibility
@@ -21,6 +22,35 @@ const provider = (slug: string, models: string[]): ModelOptionProvider => ({
 })
 
 describe('model visibility', () => {
+  it('shows only the newest Claude of each tier until the user picks', () => {
+    const models = [
+      'claude-fable-5-2',
+      'claude-fable-5-1',
+      'claude-opus-5-5',
+      'claude-opus-5',
+      'claude-opus-4-20250514',
+      'claude-3-5-haiku-20241022',
+      'claude-haiku-5-5',
+      'claude-opus-5-6',
+      'claude-sonnet-5-6',
+      'claude-sonnet-5-5'
+    ]
+
+    const newest = ['claude-fable-5-2', 'claude-haiku-5-5', 'claude-opus-5-6', 'claude-sonnet-5-6']
+    const ids = (keys: Set<string>) => [...keys].map(key => key.split('::')[1])
+
+    expect(ids(defaultVisibleKeys([provider('anthropic', models)]))).toEqual(newest)
+    // A name it cannot read stays, and other providers list what they list.
+    expect(newestPerTier([{ fastId: null, id: 'claude-next' }])).toHaveLength(1)
+    expect(ids(defaultVisibleKeys([provider('copilot-acp', models)]))).toHaveLength(models.length)
+    // One the user turned on in Edit Models stays on.
+    const stored = new Set(['anthropic::claude-opus-5', 'anthropic::claude-fable-5-2'])
+
+    expect(
+      ids(effectiveVisibleKeys(stored, [provider('anthropic', models)], new Set(models.map(id => `anthropic::${id}`))))
+    ).toEqual(['claude-opus-5', 'claude-fable-5-2'])
+  })
+
   it('keeps newly configured providers visible when stored choices are stale', () => {
     const stored = new Set([modelVisibilityKey('copilot', 'claude-sonnet-4.6')])
 
@@ -87,19 +117,28 @@ describe('model visibility', () => {
   })
 
   it('folds a date-pinned snapshot into its rolling alias when present', () => {
-    const families = collapseModelFamilies({ models: ['claude-opus-4-5', 'claude-opus-4-5-20251101'], slug: 'anthropic' })
+    const families = collapseModelFamilies({
+      models: ['claude-opus-4-5', 'claude-opus-4-5-20251101'],
+      slug: 'anthropic'
+    })
 
     expect(families.map(f => f.id)).toEqual(['claude-opus-4-5'])
   })
 
   it('keeps a date-pinned snapshot standing alone when it has no alias', () => {
-    const families = collapseModelFamilies({ models: ['claude-opus-4-5-20251101', 'claude-haiku-4-5-20251001'], slug: 'anthropic' })
+    const families = collapseModelFamilies({
+      models: ['claude-opus-4-5-20251101', 'claude-haiku-4-5-20251001'],
+      slug: 'anthropic'
+    })
 
     expect(families.map(f => f.id)).toEqual(['claude-opus-4-5-20251101', 'claude-haiku-4-5-20251001'])
   })
 
   it('never merges MoA presets: their names are labels, not model ids', () => {
-    const families = collapseModelFamilies({ models: ['review', 'review-20261213', 'quick', 'quick-fast'], slug: 'moa' })
+    const families = collapseModelFamilies({
+      models: ['review', 'review-20261213', 'quick', 'quick-fast'],
+      slug: 'moa'
+    })
 
     expect(families.map(family => family.id)).toEqual(['review', 'review-20261213', 'quick', 'quick-fast'])
   })

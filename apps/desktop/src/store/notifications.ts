@@ -43,6 +43,8 @@ export interface AppNotification {
   secondaryAction?: NotificationAction
   onDismiss?: () => void
   createdAt: number
+  /** How long it stays by itself; absent when it waits to be dismissed. */
+  durationMs?: number
   placement?: NotificationPlacement
   /** Survives clearNotifications: a standing offer, not feedback on the last turn. */
   persistent?: boolean
@@ -67,6 +69,9 @@ export interface NotificationInput {
 
 let notificationCounter = 0
 const timers = new Map<string, ReturnType<typeof setTimeout>>()
+/** When each running timer was last started and what it had left then, so a notice can wait under the pointer. */
+const runs = new Map<string, { from: number; left: number }>()
+const LEAST_AFTER_HOLD_MS = 800
 
 export const $notifications = atom<AppNotification[]>([])
 
@@ -505,6 +510,8 @@ function showNotification(input: NotificationInput, errorCategory: ErrorToastCat
 
   const id = input.id ?? `${Date.now()}-${notificationCounter++}`
 
+  const duration = input.durationMs ?? defaultDuration(kind)
+
   const notification: AppNotification = {
     id,
     kind,
@@ -519,24 +526,55 @@ function showNotification(input: NotificationInput, errorCategory: ErrorToastCat
     onDismiss: input.onDismiss,
     createdAt: Date.now(),
     placement: input.placement ?? defaultPlacement(kind, input.action),
-    persistent: input.persistent
+    persistent: input.persistent,
+    ...(duration > 0 ? { durationMs: duration } : {})
   }
 
-  globalThis.clearTimeout(timers.get(id))
-  timers.delete(id)
+  forgetTimer(id)
   // Visual depth is capped by CardStack, not by discarding queued notifications.
   $notifications.set([notification, ...$notifications.get().filter(item => item.id !== id)])
 
-  const duration = input.durationMs ?? defaultDuration(kind)
-
   if (duration > 0) {
-    timers.set(
-      id,
-      globalThis.setTimeout(() => dismissNotification(id), duration)
-    )
+    runs.set(id, { from: Date.now(), left: duration })
+    runTimer(id, duration)
   }
 
   return id
+}
+
+function runTimer(id: string, ms: number): void {
+  timers.set(
+    id,
+    globalThis.setTimeout(() => dismissNotification(id), ms)
+  )
+}
+
+function forgetTimer(id: string): void {
+  globalThis.clearTimeout(timers.get(id))
+  timers.delete(id)
+  runs.delete(id)
+}
+
+/** Stops the clock of a notice that is being read. */
+export function holdNotification(id: string): void {
+  const run = runs.get(id)
+
+  if (run && timers.has(id)) {
+    globalThis.clearTimeout(timers.get(id))
+    timers.delete(id)
+    run.left -= Date.now() - run.from
+  }
+}
+
+/** Lets it run on from where it stopped, with a moment to spare. */
+export function releaseNotification(id: string): void {
+  const run = runs.get(id)
+
+  if (run && !timers.has(id)) {
+    run.from = Date.now()
+    run.left = Math.max(LEAST_AFTER_HOLD_MS, run.left)
+    runTimer(id, run.left)
+  }
 }
 
 // Toast copy can omit the stack or shorten the message. Keep both in desktop.log.
@@ -590,8 +628,7 @@ export function notifyError(
 }
 
 export function dismissNotification(id: string) {
-  globalThis.clearTimeout(timers.get(id))
-  timers.delete(id)
+  forgetTimer(id)
   const dismissed = $notifications.get().find(item => item.id === id)
   $notifications.set($notifications.get().filter(item => item.id !== id))
   dismissed?.onDismiss?.()
@@ -603,8 +640,7 @@ export function clearNotifications() {
   $notifications.set(all.filter(item => item.persistent))
 
   for (const item of cleared) {
-    globalThis.clearTimeout(timers.get(item.id))
-    timers.delete(item.id)
+    forgetTimer(item.id)
     item.onDismiss?.()
   }
 }

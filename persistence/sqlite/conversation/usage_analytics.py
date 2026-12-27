@@ -4,10 +4,15 @@ dicts."""
 
 from __future__ import annotations
 
+import json
 import sqlite3
+from collections.abc import Sequence
 from typing import Any, Optional
 
+from persistence.conversation.messages import CONTENT_REFUSED_DISPLAY_KIND
 from persistence.core.identity import JsonValue
+from persistence.sqlite._schema_ddl import _ephemeral_child_sql, _sql_json_extract
+from session_rules.turns import STEER_DISPLAY_KIND, SUMMARY_OPENINGS, SYNTHETIC_USER_PREFIXES, SYNTHETIC_USER_TEXTS
 from sqlite_support import schema_not_built
 
 from .._backend import SQLiteStore, register_repository
@@ -25,6 +30,27 @@ def _scoped(before: str, after: str = "", *, alias: str = "s.") -> tuple[str, st
     """(unfiltered, source-filtered) query pair sharing one body."""
     src = f" AND ({alias}source = ?{_LOCAL_SURFACE.format(a=alias)})"
     return before + after, before + src + after
+
+
+# ``user_messages_by_day``. CROSS JOIN fixes the order: sessions first, then each one's messages in the window through
+# (session_id, timestamp). The other way round reads every message ever stored. ``role`` is tested before the later
+# columns, so a large tool result is never loaded.
+_NOT_TYPED = ("", *sorted(SYNTHETIC_USER_TEXTS))
+_NOT_TYPED_OPENINGS = tuple(f"{opening}%" for opening in (*SYNTHETIC_USER_PREFIXES, *SUMMARY_OPENINGS))
+_USER_MESSAGES_BY_DAY = f"""
+            SELECT date(m.timestamp, 'unixepoch', 'localtime') AS day,
+                   COUNT(DISTINCT COALESCE(m.message_uid, m.id)) AS messages
+            FROM sessions s CROSS JOIN messages m
+            WHERE s.source NOT IN (SELECT value FROM json_each(?))
+              AND {_sql_json_extract("s.model_config", "$._delegate_from")} IS NULL AND NOT {_ephemeral_child_sql("s")}
+              AND m.session_id = s.id AND m.timestamp >= ?
+              AND m.role = 'user' AND (m.active = 1 OR m.compacted = 1)
+              AND m.observed = 0 AND m._compressed_summary = 0
+              AND (m.display_kind IS NULL OR m.display_kind IN ('{STEER_DISPLAY_KIND}', '{CONTENT_REFUSED_DISPLAY_KIND}'))
+              AND m.content NOT IN ({", ".join("?" * len(_NOT_TYPED))})
+              {" ".join(["AND m.content NOT LIKE ?"] * len(_NOT_TYPED_OPENINGS))}
+            GROUP BY day ORDER BY day
+        """
 
 
 class _InsightQueries:
@@ -297,6 +323,17 @@ class SQLiteUsageAnalytics:
                 if not schema_not_built(exc):
                     raise
                 return []  # a store from before the task dimension
+
+    def user_messages_by_day(self, *, since: float, exclude_sources: Sequence[str] = ()) -> list[dict[str, JsonValue]]:
+        holder = self._store.holder()
+        params = (json.dumps(list(exclude_sources)), since, *_NOT_TYPED, *_NOT_TYPED_OPENINGS)
+        with refusals(holder), holder._read_ctx() as conn:
+            try:
+                return [dict(r) for r in conn.execute(_USER_MESSAGES_BY_DAY, params).fetchall()]
+            except sqlite3.OperationalError as exc:
+                if not schema_not_built(exc):
+                    raise
+                return []  # a store from before message uids
 
     # ── insights reads ────────────────────────────────────────────────────────
 

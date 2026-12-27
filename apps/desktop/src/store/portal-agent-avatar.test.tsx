@@ -4,7 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { AgentOrb } from '@/components/ui/agent-orb'
 import { AgentOrbPicker } from '@/components/ui/agent-orb-picker'
+import { AGENT_PLACES, placeIndex } from '@/lib/agent-places'
 import { mirrorOrbAppearanceToPortal } from '@/plugins/hermes-bots/data'
+import { $agentPlaces, givePlaces } from '@/store/agent-places'
 import {
   $portalAgentAvatars,
   $portalAgentPhotos,
@@ -25,6 +27,7 @@ beforeEach(() => {
   $portalAgentAvatars.set({})
   $portalAgentPhotos.set({})
   $profileColors.set({})
+  $agentPlaces.set({})
 })
 
 afterEach(() => {
@@ -141,35 +144,39 @@ describe('portal-agent-avatar (HADESK-232/233)', () => {
     ).toBeNull()
   })
 
-  it('AgentOrbPicker renders all 8 theme masks, Invert toggle, and 256 artwork choices', () => {
-    const onColor = vi.fn()
+  it('gives every place in the picker, marks the one the agent has, and saves a pick like the old artwork', () => {
     const onIndex = vi.fn()
-    const onInverted = vi.fn()
 
-    render(
-      <AgentOrbPicker
-        color="#0000f2"
-        index={30}
-        inverted={false}
-        onColor={onColor}
-        onIndex={onIndex}
-        onInverted={onInverted}
-      />
-    )
+    render(<AgentOrbPicker onIndex={onIndex} profile="solo" />)
 
-    const maskButtons = screen.getByRole('group', { name: 'Color mask' }).querySelectorAll('button')
-    expect(maskButtons).toHaveLength(8)
+    const choices = screen.getByRole('group', { name: 'Agent picture' }).querySelectorAll('button')
+    expect(choices).toHaveLength(AGENT_PLACES.length)
+    expect([...choices].filter(choice => choice.getAttribute('aria-pressed') === 'true')).toEqual([
+      screen.getByRole('button', { name: 'Doorway' })
+    ])
 
-    fireEvent.click(screen.getByRole('button', { name: 'Green' }))
-    expect(onColor).toHaveBeenCalledWith('#00f279')
+    fireEvent.click(screen.getByRole('button', { name: 'Iceberg' }))
+    const picked = placeIndex('iceberg')
+    expect(onIndex).toHaveBeenCalledWith(picked)
+    expect(parseOrbShape(formatOrbShape(picked))).toEqual({ index: picked, inverted: false })
 
-    fireEvent.click(screen.getByRole('button', { name: 'Invert' }))
-    expect(onInverted).toHaveBeenCalledWith(true)
+    setPortalAgentAvatar('solo', { index: picked })
+    const { container } = render(<AgentOrb profile="solo" />)
+    expect(container.querySelector<HTMLElement>('.portal-agent-orb')?.dataset.place).toBe('iceberg')
+  })
 
-    const artworkButtons = screen.getByRole('group', { name: 'Agent artwork' }).querySelectorAll('button')
-    expect(artworkButtons).toHaveLength(256)
+  it('keeps the place through a rename, and through artwork saved by a Hermes without places', () => {
+    const placeOf = (profile: string) =>
+      resolvePortalAgentAvatar(profile, $portalAgentAvatars.get(), {}, { shape: 'orb:12' }).place.id
 
-    fireEvent.click(screen.getByRole('button', { name: 'Avatar 138' }))
-    expect(onIndex).toHaveBeenCalledWith(137)
+    givePlaces(['default', 'writer', 'solo'])
+    const own = placeOf('writer')
+    rekeyPortalAgentAvatar('writer', 'author')
+    expect(placeOf('author')).toBe(own)
+
+    rekeyPortalAgentAvatar('solo', 'alone')
+    expect(placeOf('alone')).toBe('doorway')
+    dropPortalAgentAvatar('alone')
+    expect(Object.values($agentPlaces.get())).not.toContain('doorway')
   })
 })

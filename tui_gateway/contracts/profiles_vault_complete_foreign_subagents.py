@@ -643,6 +643,12 @@ class ForeignSessionRow(Result):
     mtime: float
     turn_count: int = 0
     excerpt: str = ""
+    #: Claude Code only: subagent runs, the handle of the chat that started this one, runs nobody typed, the local id.
+    subchats: int = 0
+    started_by: str | None = None
+    automated: bool = False
+    imported: str | None = None
+    session_id: str | None = None
 
 
 class SessionForeignListParams(ProfileParams):
@@ -688,12 +694,35 @@ method("session.foreign.preview", params=SessionForeignIdParams, result=SessionF
 
 
 class SessionForeignImportResult(Result):
+    """``subchats`` counts the subagent runs this call added."""
+
     session_id: str
     already_imported: bool = False
+    subchats: int = 0
 
 
 method("session.foreign.import", params=SessionForeignIdParams, result=SessionForeignImportResult,
        doc="Import a foreign session into this profile's history (idempotent per origin).")
+
+
+class SessionSubchatsParams(ProfileParams):
+    session_id: str
+
+
+class SubchatRow(Result):
+    id: str
+    title: str
+    started_at: float
+    ended_at: float | None
+    message_count: int
+
+
+class SessionSubchatsResult(Result):
+    subchats: list[SubchatRow]
+
+
+method("session.subchats", params=SessionSubchatsParams, result=SessionSubchatsResult,
+       doc="The subagent chats a stored chat owns, newest first.")
 
 
 # ── subagents (methods_subagents) ─────────────────────────────────────────────────────────────

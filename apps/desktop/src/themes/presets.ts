@@ -23,6 +23,7 @@ import { THEME_PRESET_PALETTES } from '@hermes/shared'
 import { EMOJI_FALLBACK, THAI_SANS_FALLBACK } from './font-stacks'
 import { portalTheme } from './portal'
 import { skinToDesktopTheme } from './skin'
+import { studioTheme } from './studio'
 import type { DesktopTheme, DesktopThemeTypography } from './types'
 
 export { EMOJI_FALLBACK, THAI_SANS_FALLBACK } from './font-stacks'
@@ -513,6 +514,7 @@ export const slateTheme: DesktopTheme = {
 }
 
 export const BUILTIN_THEMES: Record<string, DesktopTheme> = {
+  studio: studioTheme,
   portal: portalTheme,
   nous: nousTheme,
   github: githubTheme,
@@ -541,7 +543,7 @@ export const PORTAL_SKIN_NAME = 'portal'
  *  shell, so flipping the redesign repaints an unchosen skin and leaves a chosen
  *  one alone; nothing is persisted by the flip itself. */
 export function defaultSkinName(portalShell: boolean): string {
-  return portalShell ? PORTAL_SKIN_NAME : DEFAULT_SKIN_NAME
+  return portalShell ? studioTheme.name : DEFAULT_SKIN_NAME
 }
 
 /** Whether `name` belongs to this shell's skin set. The Portal skin is the redesign's own

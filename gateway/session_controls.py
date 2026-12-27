@@ -409,6 +409,8 @@ class AuthorityConnection:
         handlers.update(inbox_handlers(self))
         from gateway.session_worktrees import handlers as worktree_handlers
         handlers.update(worktree_handlers(self))
+        from gateway.session_skills import handlers as skill_handlers
+        handlers.update(skill_handlers(self))
         return handlers
 
     async def dispatch(self, request):

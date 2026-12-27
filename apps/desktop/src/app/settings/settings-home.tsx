@@ -38,6 +38,8 @@ import { PageHeader } from '../redesign/page-header'
 import { PageCard } from '../redesign/page-section'
 import { PROFILES_ROUTE, SETTINGS_ROUTE } from '../routes'
 
+import { AskBar } from './ask/ask-bar'
+import type { AskSetting } from './ask/ask-entries'
 import { PLUGINS_NAV_ICON, usePluginSettingsEntries } from './plugin-settings'
 import { SettingsContent } from './primitives'
 import { redesignSettingsLabels } from './redesign-navigation'
@@ -110,7 +112,7 @@ function SettingsHomeSearch() {
   return (
     <button
       aria-label={t.settings.search.menuLabel}
-      className="settings-home-search"
+      className="settings-home-search settings-home-search-small"
       onClick={() => openCommandPalettePage('settings')}
       type="button"
     >
@@ -127,6 +129,7 @@ function SettingsHomeSearch() {
  * The full-page Settings home (HADESK-440): every destination the rail's Settings popover used to
  * list, grouped by what the user is changing, each with one accurate line about where it goes.
  * Detail pages keep their existing routes, layouts and controls; this page is only the entrance.
+ * It opens with the ask bar (ask/), which brings a setting and its control here from plain words.
  */
 export function SettingsHome() {
   const { t, locale } = useI18n()
@@ -302,6 +305,16 @@ export function SettingsHome() {
     }
   ]
 
+  const pages: AskSetting[] = sections.flatMap(section =>
+    section.rows.map(row => ({
+      hint: row.description,
+      id: `page:${row.id}`,
+      name: row.label,
+      open: row.onSelect,
+      page: t.commandCenter.settings
+    }))
+  )
+
   const description: ReactNode = (
     <span className="settings-home-description">
       <span>{dismissed ? copy.description.dismissed : copy.description.firstVisit}</span>
@@ -328,7 +341,12 @@ export function SettingsHome() {
         title={t.commandCenter.settings}
       />
       <SettingsContent>
-        <div className="settings-home" data-slot="settings-home" data-testid="settings-home">
+        <div
+          className="settings-home settings-home-compact"
+          data-slot="settings-home"
+          data-testid="settings-home"
+        >
+          <AskBar pages={pages} />
           {!dismissed && (
             <section
               aria-label={copy.banner.title}

@@ -130,13 +130,18 @@ it('keeps the default destinations in order when Inbox is unavailable', () => {
   expect(buttons.map(button => button.getAttribute('aria-label'))).toEqual([
     en.simplifiedAgents.chats,
     en.profiles.title,
+    'Images',
+    'Profile',
     CONNECTIONS,
     'Hermes Market',
     en.simplifiedAgents.library,
     en.cron.title
   ])
-  expect(screen.getByRole('button', { name: CONNECTIONS }).querySelector('.codicon-symbol-misc')).toBeTruthy()
-  expect(screen.getByRole('button', { name: 'Hermes Market' }).querySelector('.codicon-plug')).toBeTruthy()
+  // Every glyph is a StudioIcon; the parts it animates tell one from another.
+  expect(buttons.every(button => button.querySelector('.portal-nav-row-icon > svg.studio-icon'))).toBe(true)
+  expect(core.querySelector('.codicon, .portal-rail-robot')).toBeNull()
+  expect(screen.getByRole('button', { name: CONNECTIONS }).querySelector('.a-link-bar')).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Hermes Market' }).querySelector('.a-tile')).toBeTruthy()
 })
 
 it.each(['skills', 'plugins'])(
@@ -911,6 +916,14 @@ describe('the rail signals a waiting update (HADESK-329)', () => {
 })
 
 describe('the global-nav header participates in window drag without blocking its buttons', () => {
+  it('shows the wing as the logo, inside the badge button, with no wordmark', () => {
+    mount('/')
+    const header = screen.getByRole('navigation').querySelector<HTMLElement>('[data-slot="global-nav-header"]')!
+
+    expect(header.querySelector('button.portal-nav-wing-badge > .studio-logo > svg')).toBeTruthy()
+    expect(header.textContent).toBe('')
+  })
+
   it('marks the header as a drag container while keeping the wing toggle and search button interactive', () => {
     mount('/')
     const header = screen.getByRole('navigation').querySelector<HTMLElement>('[data-slot="global-nav-header"]')!

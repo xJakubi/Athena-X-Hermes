@@ -62,7 +62,7 @@ def _relay(server, event_type, **payload):
         event_type,
         payload.pop("tool_name", None),
         payload.pop("preview", None),
-        None,
+        payload.pop("args", None),
         goal="research X",
         task_count=1,
         task_index=0,
@@ -76,6 +76,20 @@ def test_no_live_child_session_no_mirror(server, emits):
     # Only the parent-sid relay event — nothing mirrored, no state retained.
     assert [(e, s) for e, s, _ in emits] == [("subagent.tool", "parent-sid")]
     assert server._child_mirrors == {}
+
+
+def test_a_file_tool_names_the_whole_file_and_what_it_writes(server, emits):
+    _relay(server, "subagent.tool", tool_name="read_file", preview="app.ts", args={"path": "C:/work/app.ts", "offset": 40})
+    _relay(server, "subagent.tool", tool_name="patch", preview="app.ts",
+           args={"path": "C:/work/app.ts", "old_string": "a", "new_string": "b" * 5000})
+    _relay(server, "subagent.tool", tool_name="terminal", preview="ls", args={"command": "ls"})
+    _relay(server, "subagent.thinking", preview="hm", args={"path": "C:/work/app.ts"})
+
+    read, wrote, ran, thought = (payload for _, _, payload in emits)
+    assert (read["tool_path"], read["tool_line"], read["tool_preview"]) == ("C:/work/app.ts", 40, "app.ts")
+    assert "tool_text" not in read
+    assert wrote["tool_text"] == "b" * 1200
+    assert not {"tool_path", "tool_line", "tool_text"} & (ran.keys() | thought.keys())
 
 
 def test_live_child_session_gets_native_stream(server, emits):

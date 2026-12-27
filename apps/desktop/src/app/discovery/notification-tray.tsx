@@ -5,7 +5,6 @@ import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 
 import { Button } from '@/components/ui/button'
-import { Codicon } from '@/components/ui/codicon'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Tip } from '@/components/ui/tooltip'
 import { $firstTimeSplashReopenable, reopenFirstTimeSplash } from '@/store/first-time-splash'
@@ -20,6 +19,7 @@ import { $renameSplashReopenable, reopenRenameSplash } from '@/store/rename-spla
 import { $widthClass } from '../redesign/breakpoints'
 import { useRailMenuCollisionPadding } from '../redesign/portal-status-menu'
 import { NEW_CHAT_ROUTE } from '../routes'
+import { StudioIcon } from '../studio/studio-icon'
 
 import { useDiscoveryCopy } from './discovery-copy'
 import { notificationTray, TrayItemClearContext } from './tray-items'
@@ -100,11 +100,7 @@ export function NotificationBell() {
   // leaves this button, so a dismissal never strands the person without the introduction. A
   // returning user gets the rename splash, a newcomer the first-time one; the two are mutually
   // exclusive, so whichever the ledger can reopen is the one this opens.
-  const openIntroduction = renameReopenable
-    ? reopenRenameSplash
-    : firstTimeReopenable
-      ? reopenFirstTimeSplash
-      : null
+  const openIntroduction = renameReopenable ? reopenRenameSplash : firstTimeReopenable ? reopenFirstTimeSplash : null
 
   const trigger = (
     <button
@@ -115,7 +111,7 @@ export function NotificationBell() {
       type="button"
     >
       <span aria-hidden className="portal-nav-row-icon">
-        <Codicon name="bell" />
+        <StudioIcon name="bell" />
         {hasNews && <span aria-hidden data-slot="rail-alert" data-tone="news" />}
       </span>
       <span className="portal-nav-row-label">{copy.tray.title}</span>
@@ -167,10 +163,7 @@ export function NotificationBell() {
         {(openIntroduction || hasUnseenListed) && (
           <div className="discovery-welcome-actions">
             {hasUnseenListed && (
-              <Button
-                onClick={() => setNewOnOpen(NOTHING_UNSEEN)}
-                variant="secondary"
-              >
+              <Button onClick={() => setNewOnOpen(NOTHING_UNSEEN)} variant="secondary">
                 {copy.tray.markAllRead}
               </Button>
             )}

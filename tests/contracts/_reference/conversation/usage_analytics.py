@@ -7,9 +7,12 @@ from __future__ import annotations
 
 import json
 import time
-from typing import Any, Callable, Hashable, Iterable, Iterator, Optional
+from typing import Any, Callable, Hashable, Iterable, Iterator, Optional, Sequence
 
+from persistence.conversation.messages import CONTENT_REFUSED_DISPLAY_KIND
 from persistence.conversation.usage import TokenCounts
+from persistence.core.conventions import RowVisibility
+from session_rules.turns import user_originated_turn_view
 
 from ..backend import InMemoryBackend, register_repository
 from .transcript_store import _StoredRow, transcripts_of
@@ -237,6 +240,32 @@ class InMemoryUsageAnalytics:
             }
             for (model, task, provider), rows in _group(calls, lambda row: (row["model"], row["task"], row["billing_provider"])).items()
         ])
+
+    def user_messages_by_day(self, *, since: float, exclude_sources: Sequence[str] = ()) -> list[dict[str, Any]]:
+        scope = self._backend.scope
+        records = {str(record.session_id): record for record in (
+            self._backend.sessions._record(scope, stored, resolve_tool_pin=False)
+            for stored in self._backend.scope_store(scope).get("sessions", {}).values())}
+
+        def is_own_chat(record: Any) -> bool:
+            """A conversation of its own, or the compression continuation of one; never a subagent run."""
+            if record.source in exclude_sources or record.model_config.get("_delegate_from") is not None:
+                return False
+            parent = records.get(str(record.parent_session_id))
+            return bool(record.parent_session_id is None or record.branched_from or record.reset_from
+                        or (parent is not None and parent.end_reason == "compression"))
+
+        def is_sent(row: _StoredRow) -> bool:
+            m = row.message
+            if row.visibility is RowVisibility.REWOUND or m.observed or m.compressed_summary or row.epoch < since:
+                return False
+            view = {"role": m.role, "content": m.content, "display_kind": m.display_kind}
+            return (m.role == "user" and m.display_kind == CONTENT_REFUSED_DISPLAY_KIND) or user_originated_turn_view(view) is not None
+
+        sent = {row.message.message_uid: row.epoch
+                for _, row in self._messages([{"id": sid} for sid, record in records.items() if is_own_chat(record)]) if is_sent(row)}
+        days = _group([{"at": at} for at in sent.values()], lambda row: time.strftime("%Y-%m-%d", time.localtime(row["at"])))
+        return [{"day": day, "messages": len(rows)} for day, rows in sorted(days.items())]
 
     # ── insights reads ────────────────────────────────────────────────────────
 

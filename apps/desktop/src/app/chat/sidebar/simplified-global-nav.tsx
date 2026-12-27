@@ -13,10 +13,7 @@ import {
 } from 'react'
 import { useLocation } from 'react-router'
 
-import catalogWingRetro from '@/assets/catalog-wing-retro.svg'
-import figmaRobot from '@/assets/figma-rail-robot.svg'
 import { Button } from '@/components/ui/button'
-import { Codicon } from '@/components/ui/codicon'
 import { Tip, TipKeybindLabel } from '@/components/ui/tooltip'
 import { useContributions } from '@/contrib/react/use-contributions'
 import { useI18n } from '@/i18n'
@@ -73,6 +70,9 @@ import { routineNeedsAttention } from '../../routines/routine-model'
 import { useRoutinesCopy } from '../../routines/routines-copy'
 import { selectRoutine } from '../../routines/routines-store'
 import { $openSheet } from '../../shell/shell-sheet'
+import { StudioLogo } from '../../studio/rabbit/rabbit-logo'
+import { StudioIcon } from '../../studio/studio-icon'
+import { IMAGES_ROUTE, PROFILE_ROUTE } from '../../studio/studio-routes'
 import type { SidebarNavItem } from '../../types'
 
 import { INBOX_NAV_ITEM, inboxNavShown } from './inbox-nav-badge'
@@ -221,7 +221,7 @@ function RailButton({
   )
 }
 
-/** Blue Hermes wing badge (HADESK-265 §2: 16×28 vertical badge centred on the 16px icon column).
+/** The wing, bare: no badge, no wordmark.
  *  It doubles as the rail's collapse/expand control — except in compact, where the rail is always
  *  the icon strip and the badge is decoration, not a control. */
 function GlobalNavWingBadge({
@@ -236,21 +236,10 @@ function GlobalNavWingBadge({
   onToggle: () => void
 }) {
   const { t } = useI18n()
-  const glyph = (
-    <span
-      aria-hidden
-      className="portal-nav-wing-glyph"
-      style={{
-        WebkitMaskImage: `url(${catalogWingRetro})`,
-        maskImage: `url(${catalogWingRetro})`
-      }}
-    />
-  )
-
   if (compact) {
     return (
       <span aria-hidden className="portal-nav-wing-badge" data-slot="global-nav-badge">
-        {glyph}
+        <StudioLogo />
       </span>
     )
   }
@@ -266,7 +255,7 @@ function GlobalNavWingBadge({
         onClick={onToggle}
         type="button"
       >
-        {glyph}
+        <StudioLogo />
       </button>
     </Tip>
   )
@@ -509,7 +498,9 @@ function useGlobalNavResize() {
       }
 
       if (
-        document.querySelector('[role="menu"], [role="dialog"], [role="alertdialog"], [role="listbox"], [aria-modal="true"]') !== null
+        document.querySelector(
+          '[role="menu"], [role="dialog"], [role="alertdialog"], [role="listbox"], [aria-modal="true"]'
+        ) !== null
       ) {
         return
       }
@@ -836,7 +827,7 @@ export function SimplifiedGlobalNav({ onNavigate, footer }: SimplifiedGlobalNavP
     {
       id: 'chat',
       label: t.simplifiedAgents.chats,
-      icon: 'comment-discussion',
+      icon: 'chat',
       area: 'chat',
       route: sessionId ? sessionRoute(sessionId) : NEW_CHAT_ROUTE,
       active: view === 'chat',
@@ -846,7 +837,7 @@ export function SimplifiedGlobalNav({ onNavigate, footer }: SimplifiedGlobalNavP
     {
       id: 'profiles',
       label: t.profiles.title,
-      icon: 'robot',
+      icon: 'agents',
       area: 'profiles',
       route: PROFILES_ROUTE,
       active: view === 'profiles',
@@ -857,11 +848,31 @@ export function SimplifiedGlobalNav({ onNavigate, footer }: SimplifiedGlobalNavP
 
   const movable = [
     {
+      id: 'images',
+      label: 'Images',
+      icon: 'images',
+      area: 'images',
+      route: IMAGES_ROUTE,
+      active: !focusedSessionIsTile && pathname === IMAGES_ROUTE,
+      metric: undefined,
+      spot: undefined
+    },
+    {
+      id: 'me',
+      label: 'Profile',
+      icon: 'profile',
+      area: 'me',
+      route: PROFILE_ROUTE,
+      active: !focusedSessionIsTile && pathname === PROFILE_ROUTE,
+      metric: undefined,
+      spot: undefined
+    },
+    {
       // The redesign's Connections keeps the splash's capability spotlight: its "connections" row
       // points at the apps surface this rail button opens.
       id: 'connections',
       label: connCopy.page.title,
-      icon: 'symbol-misc',
+      icon: 'connections',
       area: 'connections',
       route: CONNECTIONS_ROUTE,
       active: view === 'connections',
@@ -871,7 +882,7 @@ export function SimplifiedGlobalNav({ onNavigate, footer }: SimplifiedGlobalNavP
     {
       id: 'capabilities',
       label: 'Hermes Market',
-      icon: 'plug',
+      icon: 'market',
       area: 'capabilities',
       route: CAPABILITIES_ROUTE,
       active: view === 'capabilities',
@@ -882,18 +893,17 @@ export function SimplifiedGlobalNav({ onNavigate, footer }: SimplifiedGlobalNavP
     {
       id: 'artifacts',
       label: t.simplifiedAgents.library,
-      icon: 'files',
+      icon: 'library',
       area: 'artifacts',
       route: ARTIFACTS_ROUTE,
       active: view === 'artifacts',
       metric: 'ia.rail.artifacts',
       spot: undefined
     },
-    // Figma's Routines glyph is a clock (16292:15264).
     {
       id: 'cron',
       label: t.cron.title,
-      icon: 'clock',
+      icon: 'routines',
       area: 'cron',
       route: CRON_ROUTE,
       active: view === 'cron',
@@ -904,18 +914,7 @@ export function SimplifiedGlobalNav({ onNavigate, footer }: SimplifiedGlobalNavP
 
   const coreItem = ({ icon, ...item }: (typeof anchored)[number] | (typeof movable)[number]) => ({
     ...item,
-    // Figma's rail robot (906:19430) fills the glyph box on the other glyphs' pixel grid; the agent
-    // tile's robot is the same drawing at three quarters, so the rail keeps its own asset.
-    icon: (props: { className?: string }) =>
-      icon === 'robot' ? (
-        <span
-          aria-hidden
-          className={cn('portal-rail-robot bg-current', props.className)}
-          style={{ mask: `url("${figmaRobot}") center / contain no-repeat` }}
-        />
-      ) : (
-        <Codicon name={icon} {...props} />
-      )
+    icon: (props: { className?: string }) => <StudioIcon name={icon} {...props} />
   })
 
   const items = [
@@ -925,6 +924,7 @@ export function SimplifiedGlobalNav({ onNavigate, footer }: SimplifiedGlobalNavP
         ...movable.map(coreItem),
         {
           ...INBOX_NAV_ITEM,
+          icon: (props: { className?: string }) => <StudioIcon name="inbox" {...props} />,
           label: t.sidebar.nav.inbox,
           area: 'inbox',
           active: view === 'inbox',
@@ -990,7 +990,6 @@ export function SimplifiedGlobalNav({ onNavigate, footer }: SimplifiedGlobalNavP
     >
       <div className="portal-nav-header" data-slot="global-nav-header" data-window-drag="">
         <GlobalNavWingBadge collapsed={collapsed} compact={compact} navId={navId} onToggle={toggleNav} />
-        <span className="portal-nav-brand">Hermes Agent</span>
         <Tip label={t.titlebar.search}>
           <Button
             aria-hidden={progress < 1 ? true : undefined}
@@ -1007,10 +1006,7 @@ export function SimplifiedGlobalNav({ onNavigate, footer }: SimplifiedGlobalNavP
         </Tip>
       </div>
       <div
-        className={cn(
-          'portal-rail-group',
-          pluginItems.length > 0 ? 'shrink-0' : 'min-h-0 flex-1 overflow-y-auto'
-        )}
+        className={cn('portal-rail-group', pluginItems.length > 0 ? 'shrink-0' : 'min-h-0 flex-1 overflow-y-auto')}
         data-slot="rail-core"
       >
         {primaryItems.map(renderRailItem)}
@@ -1043,7 +1039,10 @@ export function SimplifiedGlobalNav({ onNavigate, footer }: SimplifiedGlobalNavP
           aria-orientation="vertical"
           aria-valuemax={GLOBAL_NAV_MAX_WIDTH}
           aria-valuemin={GLOBAL_NAV_COLLAPSED_WIDTH}
-          aria-valuenow={Math.min(GLOBAL_NAV_MAX_WIDTH, Math.max(GLOBAL_NAV_COLLAPSED_WIDTH, Math.round(effectiveWidth)))}
+          aria-valuenow={Math.min(
+            GLOBAL_NAV_MAX_WIDTH,
+            Math.max(GLOBAL_NAV_COLLAPSED_WIDTH, Math.round(effectiveWidth))
+          )}
           aria-valuetext={ariaValueText}
           className="portal-nav-resize-handle"
           data-slot="global-nav-resize-handle"

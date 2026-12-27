@@ -38,6 +38,14 @@ export interface SubagentProgress {
   summary?: string
   /** Active tool while running — cleared on terminal status. */
   currentTool?: string
+  /** The file its newest tool is on, and what it writes there. */
+  work?: SubagentWork
+}
+
+export interface SubagentWork {
+  line: number
+  path: string
+  text: string
 }
 
 export interface SubagentNode extends SubagentProgress {
@@ -77,10 +85,8 @@ function setSessionSubagents(sid: string, previous: SubagentProgress[], next: Su
 const hasSubagentsForSession = (map: Record<string, SubagentProgress[]>, sid: string): boolean =>
   Object.hasOwn(map, sid)
 
-const getSubagentsForSession = (
-  map: Record<string, SubagentProgress[]>,
-  sid: string
-): SubagentProgress[] | undefined => (hasSubagentsForSession(map, sid) ? map[sid] : undefined)
+const getSubagentsForSession = (map: Record<string, SubagentProgress[]>, sid: string): SubagentProgress[] | undefined =>
+  hasSubagentsForSession(map, sid) ? map[sid] : undefined
 
 const isStr = (v: unknown): v is string => typeof v === 'string'
 const str = (v: unknown) => (isStr(v) ? v : '')
@@ -237,7 +243,12 @@ function toProgress(payload: SubagentPayload, prev: SubagentProgress | undefined
     filesWritten: filesWritten.length ? filesWritten : (prev?.filesWritten ?? []),
     stream,
     summary: str(payload.summary) || timeoutSummary(payload) || prev?.summary || undefined,
-    currentTool: TERMINAL.has(status) ? undefined : tool || prev?.currentTool
+    currentTool: TERMINAL.has(status) ? undefined : tool || prev?.currentTool,
+    work: tool
+      ? str(payload.tool_path)
+        ? { line: num(payload.tool_line) ?? 1, path: str(payload.tool_path), text: str(payload.tool_text) }
+        : undefined
+      : prev?.work
   }
 }
 

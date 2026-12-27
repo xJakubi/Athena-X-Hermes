@@ -1225,7 +1225,7 @@ button.portal-section-title:hover {
     :has(.portal-row-action[data-state='open'])
   ):not(:has(.portal-session-source-badge:is(:hover, :focus-visible, [data-state='open'])))
   :is(
-    .portal-session-meta > :not(.portal-session-source-badge),
+    .portal-session-meta > :is(.portal-session-meta-agent, .portal-session-meta-sep, .portal-type-slot, time),
     [data-slot='canonical-group-meta'],
     [data-slot='group-chat-meta']
   ) {

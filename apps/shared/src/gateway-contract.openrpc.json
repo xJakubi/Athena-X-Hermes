@@ -7,6 +7,24 @@
   },
   "methods": [
     {
+      "name": "activity.calendar",
+      "summary": "Per day, the GitHub contributions of the card's login and the messages the user sent in Hermes. A GitHub failure is reported in ``github.error``, never as an error of the call.",
+      "params": [
+        {
+          "name": "params",
+          "schema": {
+            "$ref": "#/components/schemas/ActivityCalendarParams"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/ActivityCalendarResult"
+        }
+      }
+    },
+    {
       "name": "agents.list",
       "summary": "Registry-wide background process summary for ``/agents``.",
       "params": [
@@ -1735,6 +1753,132 @@
       }
     },
     {
+      "name": "images.cancel",
+      "summary": "Stop waiting for a running images.create, which then fails as cancelled. The provider may still bill it.",
+      "params": [
+        {
+          "name": "params",
+          "schema": {
+            "$ref": "#/components/schemas/ImagesCancelParams"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/ImagesCancelResult"
+        }
+      }
+    },
+    {
+      "name": "images.capabilities",
+      "summary": "Image providers the Images page can use, with every option and limit each one accepts.",
+      "params": [
+        {
+          "name": "params",
+          "schema": {
+            "$ref": "#/components/schemas/ProfileParams"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/ImagesCapabilitiesResult"
+        }
+      }
+    },
+    {
+      "name": "images.create",
+      "summary": "Generate or edit images; answers when they are saved, so give the call no short client deadline.",
+      "params": [
+        {
+          "name": "params",
+          "schema": {
+            "$ref": "#/components/schemas/ImagesCreateParams"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/ImageRecord"
+        }
+      }
+    },
+    {
+      "name": "images.list",
+      "summary": "Generated images, newest first, with their prompt and settings; the agent's own included.",
+      "params": [
+        {
+          "name": "params",
+          "schema": {
+            "$ref": "#/components/schemas/ImagesListParams"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/ImagesListResult"
+        }
+      }
+    },
+    {
+      "name": "images.settings.get",
+      "summary": "An image provider's endpoint and deployments, and whether a key is set (never the key).",
+      "params": [
+        {
+          "name": "params",
+          "schema": {
+            "$ref": "#/components/schemas/ImagesProviderParams"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/ImageSettings"
+        }
+      }
+    },
+    {
+      "name": "images.settings.set",
+      "summary": "Save an image provider's settings to config.yaml and its key to .env; answers like images.settings.get.",
+      "params": [
+        {
+          "name": "params",
+          "schema": {
+            "$ref": "#/components/schemas/ImagesSettingsSetParams"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/ImageSettings"
+        }
+      }
+    },
+    {
+      "name": "images.test",
+      "summary": "Check endpoint, key and default deployment without generating (or paying for) an image.",
+      "params": [
+        {
+          "name": "params",
+          "schema": {
+            "$ref": "#/components/schemas/ImagesProviderParams"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/ImagesTestResult"
+        }
+      }
+    },
+    {
       "name": "input.detect_drop",
       "summary": "Recognise a terminal file drop pasted into the composer and turn it into an attachment.",
       "params": [
@@ -2703,6 +2847,42 @@
         "name": "result",
         "schema": {
           "$ref": "#/components/schemas/ProcessStopResult"
+        }
+      }
+    },
+    {
+      "name": "profile_card.get",
+      "summary": "What the user wrote about themselves on their Profile page; new chats carry it in the system prompt.",
+      "params": [
+        {
+          "name": "params",
+          "schema": {
+            "$ref": "#/components/schemas/ProfileParams"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/ProfileCardResult"
+        }
+      }
+    },
+    {
+      "name": "profile_card.set",
+      "summary": "Merge the given fields into the card and answer with all of it. All or nothing. Applies to new chats.",
+      "params": [
+        {
+          "name": "params",
+          "schema": {
+            "$ref": "#/components/schemas/ProfileCardSetParams"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/ProfileCardResult"
         }
       }
     },
@@ -3805,6 +3985,24 @@
       }
     },
     {
+      "name": "session.subchats",
+      "summary": "The subagent chats a stored chat owns, newest first.",
+      "params": [
+        {
+          "name": "params",
+          "schema": {
+            "$ref": "#/components/schemas/SessionSubchatsParams"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/SessionSubchatsResult"
+        }
+      }
+    },
+    {
       "name": "session.title",
       "summary": "Read or set a live session's title; a title set before the row exists is queued.",
       "params": [
@@ -4561,6 +4759,42 @@
       }
     },
     {
+      "name": "usage.plan_limits",
+      "summary": "How much of the Claude plan's limits is used (the weekly cap and any cap on one model family) and of the GitHub Copilot plan's month, and when each starts over. Each is read at most every two minutes.",
+      "params": [
+        {
+          "name": "params",
+          "schema": {
+            "$ref": "#/components/schemas/ProfileParams"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/PlanLimitsResult"
+        }
+      }
+    },
+    {
+      "name": "usage.report",
+      "summary": "What every model request on the gateway's machine was worth: Claude Code, the Copilot CLI and Hermes. Counts what is new in their logs in the background and answers with what is counted so far.",
+      "params": [
+        {
+          "name": "params",
+          "schema": {
+            "$ref": "#/components/schemas/UsageReportParams"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/UsageReportResult"
+        }
+      }
+    },
+    {
       "name": "vault.add",
       "summary": "Add a login / payment / address item to the local vault.",
       "params": [
@@ -5177,6 +5411,103 @@
           "subagent_id"
         ],
         "title": "ActiveSubagent",
+        "type": "object"
+      },
+      "ActivityCalendarParams": {
+        "additionalProperties": false,
+        "properties": {
+          "profile": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Profile"
+          },
+          "days": {
+            "default": 371,
+            "maximum": 371,
+            "minimum": 1,
+            "title": "Days",
+            "type": "integer"
+          },
+          "refresh": {
+            "default": false,
+            "title": "Refresh",
+            "type": "boolean"
+          }
+        },
+        "title": "ActivityCalendarParams",
+        "type": "object"
+      },
+      "ActivityCalendarResult": {
+        "additionalProperties": false,
+        "properties": {
+          "from": {
+            "title": "From",
+            "type": "string"
+          },
+          "to": {
+            "title": "To",
+            "type": "string"
+          },
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/ActivityDay"
+            },
+            "title": "Days",
+            "type": "array"
+          },
+          "github": {
+            "$ref": "#/components/schemas/GitHubActivity"
+          },
+          "hermes": {
+            "$ref": "#/components/schemas/HermesActivity"
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "days",
+          "github",
+          "hermes"
+        ],
+        "title": "ActivityCalendarResult",
+        "type": "object"
+      },
+      "ActivityDay": {
+        "additionalProperties": false,
+        "properties": {
+          "date": {
+            "title": "Date",
+            "type": "string"
+          },
+          "github": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Github"
+          },
+          "hermes": {
+            "title": "Hermes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "date",
+          "github",
+          "hermes"
+        ],
+        "title": "ActivityDay",
         "type": "object"
       },
       "AdmissionStatus": {
@@ -17332,6 +17663,63 @@
         "title": "ContextFileSource",
         "type": "object"
       },
+      "CopilotPlan": {
+        "additionalProperties": false,
+        "description": "The GitHub Copilot plan's month, for the whole account. ``unit``: ``credits`` ($0.01 each) or ``requests``.\n``goes_on``: past the included amount work continues and is billed.",
+        "properties": {
+          "used": {
+            "title": "Used",
+            "type": "number"
+          },
+          "included": {
+            "title": "Included",
+            "type": "number"
+          },
+          "used_percent": {
+            "title": "Used Percent",
+            "type": "number"
+          },
+          "resets_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resets At"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          },
+          "goes_on": {
+            "title": "Goes On",
+            "type": "boolean"
+          },
+          "as_of": {
+            "title": "As Of",
+            "type": "number"
+          },
+          "stale": {
+            "title": "Stale",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "used",
+          "included",
+          "used_percent",
+          "resets_at",
+          "unit",
+          "goes_on",
+          "as_of",
+          "stale"
+        ],
+        "title": "CopilotPlan",
+        "type": "object"
+      },
       "CorrectionStatus": {
         "enum": [
           "queued",
@@ -20597,6 +20985,52 @@
             "default": "",
             "title": "Excerpt",
             "type": "string"
+          },
+          "subchats": {
+            "default": 0,
+            "title": "Subchats",
+            "type": "integer"
+          },
+          "started_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Started By"
+          },
+          "automated": {
+            "default": false,
+            "title": "Automated",
+            "type": "boolean"
+          },
+          "imported": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Imported"
+          },
+          "session_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Session Id"
           }
         },
         "required": [
@@ -21315,6 +21749,93 @@
           "replay_epoch"
         ],
         "title": "GatewayReadyPayload",
+        "type": "object"
+      },
+      "GeneratedImage": {
+        "additionalProperties": false,
+        "properties": {
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "mime": {
+            "title": "Mime",
+            "type": "string"
+          },
+          "width": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Width"
+          },
+          "height": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Height"
+          }
+        },
+        "required": [
+          "path",
+          "mime"
+        ],
+        "title": "GeneratedImage",
+        "type": "object"
+      },
+      "GitHubActivity": {
+        "additionalProperties": false,
+        "description": "``error`` is a sentence for the user; the days then hold the last numbers fetched, or null. ``fetched_at`` is\nwhen the numbers shown were read (epoch seconds), null when there are none.",
+        "properties": {
+          "login": {
+            "title": "Login",
+            "type": "string"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "fetched_at": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fetched At"
+          }
+        },
+        "required": [
+          "login",
+          "total",
+          "error",
+          "fetched_at"
+        ],
+        "title": "GitHubActivity",
         "type": "object"
       },
       "GoalContractSnapshot": {
@@ -23520,6 +24041,20 @@
         "title": "HeartbeatSnapshot",
         "type": "object"
       },
+      "HermesActivity": {
+        "additionalProperties": false,
+        "properties": {
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total"
+        ],
+        "title": "HermesActivity",
+        "type": "object"
+      },
       "I18nCatalogParams": {
         "additionalProperties": false,
         "properties": {
@@ -23866,6 +24401,257 @@
         "title": "ImageGenerateResult",
         "type": "object"
       },
+      "ImageOptions": {
+        "additionalProperties": false,
+        "description": "The values and limits one provider accepts for ``images.create``.",
+        "properties": {
+          "max_prompt_chars": {
+            "title": "Max Prompt Chars",
+            "type": "integer"
+          },
+          "max_images": {
+            "title": "Max Images",
+            "type": "integer"
+          },
+          "max_input_images": {
+            "title": "Max Input Images",
+            "type": "integer"
+          },
+          "max_input_bytes": {
+            "title": "Max Input Bytes",
+            "type": "integer"
+          },
+          "input_formats": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Input Formats",
+            "type": "array"
+          },
+          "mask": {
+            "title": "Mask",
+            "type": "boolean"
+          },
+          "sizes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Sizes",
+            "type": "array"
+          },
+          "size_rules": {
+            "$ref": "#/components/schemas/ImageSizeRules"
+          },
+          "qualities": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Qualities",
+            "type": "array"
+          },
+          "backgrounds": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Backgrounds",
+            "type": "array"
+          },
+          "transparent_formats": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Transparent Formats",
+            "type": "array"
+          },
+          "output_formats": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Output Formats",
+            "type": "array"
+          },
+          "compression_formats": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Compression Formats",
+            "type": "array"
+          },
+          "moderations": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Moderations",
+            "type": "array"
+          },
+          "complexities": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Complexities",
+            "type": "array"
+          },
+          "max_partial_images": {
+            "title": "Max Partial Images",
+            "type": "integer"
+          },
+          "max_streamed_images": {
+            "title": "Max Streamed Images",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "max_prompt_chars",
+          "max_images",
+          "max_input_images",
+          "max_input_bytes",
+          "input_formats",
+          "mask",
+          "sizes",
+          "size_rules",
+          "qualities",
+          "backgrounds",
+          "transparent_formats",
+          "output_formats",
+          "compression_formats",
+          "moderations",
+          "complexities",
+          "max_partial_images",
+          "max_streamed_images"
+        ],
+        "title": "ImageOptions",
+        "type": "object"
+      },
+      "ImageProviderCapabilities": {
+        "additionalProperties": false,
+        "properties": {
+          "provider": {
+            "title": "Provider",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "configured": {
+            "title": "Configured",
+            "type": "boolean"
+          },
+          "active": {
+            "title": "Active",
+            "type": "boolean"
+          },
+          "models": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Models",
+            "type": "array"
+          },
+          "default_model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Default Model"
+          },
+          "options": {
+            "$ref": "#/components/schemas/ImageOptions"
+          }
+        },
+        "required": [
+          "provider",
+          "label",
+          "configured",
+          "active",
+          "models",
+          "options"
+        ],
+        "title": "ImageProviderCapabilities",
+        "type": "object"
+      },
+      "ImageRecord": {
+        "additionalProperties": false,
+        "description": "``agent/image_gen_history.py``: one finished request.",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "created_at": {
+            "title": "Created At",
+            "type": "number"
+          },
+          "provider": {
+            "title": "Provider",
+            "type": "string"
+          },
+          "model": {
+            "title": "Model",
+            "type": "string"
+          },
+          "prompt": {
+            "title": "Prompt",
+            "type": "string"
+          },
+          "modality": {
+            "enum": [
+              "text",
+              "image"
+            ],
+            "title": "Modality",
+            "type": "string"
+          },
+          "settings": {
+            "$ref": "#/components/schemas/ImageRequestSettings"
+          },
+          "input_images": {
+            "title": "Input Images",
+            "type": "integer"
+          },
+          "masked": {
+            "title": "Masked",
+            "type": "boolean"
+          },
+          "images": {
+            "items": {
+              "$ref": "#/components/schemas/GeneratedImage"
+            },
+            "title": "Images",
+            "type": "array"
+          },
+          "usage": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ImageUsage"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "id",
+          "created_at",
+          "provider",
+          "model",
+          "prompt",
+          "modality",
+          "settings",
+          "input_images",
+          "masked",
+          "images"
+        ],
+        "title": "ImageRecord",
+        "type": "object"
+      },
       "ImageRenderParams": {
         "additionalProperties": false,
         "properties": {
@@ -24006,6 +24792,749 @@
           "mode"
         ],
         "title": "ImageRenderResult",
+        "type": "object"
+      },
+      "ImageRequestSettings": {
+        "additionalProperties": false,
+        "description": "The options as requested; an absent one was left to the model.",
+        "properties": {
+          "n": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "N"
+          },
+          "size": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Size"
+          },
+          "quality": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Quality"
+          },
+          "background": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Background"
+          },
+          "output_format": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Output Format"
+          },
+          "output_compression": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Output Compression"
+          },
+          "moderation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Moderation"
+          },
+          "complexity": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Complexity"
+          }
+        },
+        "title": "ImageRequestSettings",
+        "type": "object"
+      },
+      "ImageSettings": {
+        "additionalProperties": false,
+        "description": "``*_source``: ``image`` is the provider's own setting, ``chat`` the chat provider's it falls back to.",
+        "properties": {
+          "provider": {
+            "title": "Provider",
+            "type": "string"
+          },
+          "active": {
+            "title": "Active",
+            "type": "boolean"
+          },
+          "endpoint": {
+            "title": "Endpoint",
+            "type": "string"
+          },
+          "endpoint_source": {
+            "anyOf": [
+              {
+                "enum": [
+                  "image",
+                  "chat"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Endpoint Source"
+          },
+          "deployments": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Deployments",
+            "type": "array"
+          },
+          "deployment": {
+            "title": "Deployment",
+            "type": "string"
+          },
+          "api_key_set": {
+            "title": "Api Key Set",
+            "type": "boolean"
+          },
+          "api_key_source": {
+            "anyOf": [
+              {
+                "enum": [
+                  "image",
+                  "chat"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Api Key Source"
+          },
+          "everywhere": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Everywhere"
+          },
+          "not_shared": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Not Shared",
+            "type": "array"
+          }
+        },
+        "required": [
+          "provider",
+          "active",
+          "endpoint",
+          "deployments",
+          "deployment",
+          "api_key_set"
+        ],
+        "title": "ImageSettings",
+        "type": "object"
+      },
+      "ImageSizeRules": {
+        "additionalProperties": false,
+        "description": "What a custom ``WIDTHxHEIGHT`` must satisfy.",
+        "properties": {
+          "multiple_of": {
+            "title": "Multiple Of",
+            "type": "integer"
+          },
+          "max_edge": {
+            "title": "Max Edge",
+            "type": "integer"
+          },
+          "max_ratio": {
+            "title": "Max Ratio",
+            "type": "number"
+          },
+          "min_pixels": {
+            "title": "Min Pixels",
+            "type": "integer"
+          },
+          "max_pixels": {
+            "title": "Max Pixels",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "multiple_of",
+          "max_edge",
+          "max_ratio",
+          "min_pixels",
+          "max_pixels"
+        ],
+        "title": "ImageSizeRules",
+        "type": "object"
+      },
+      "ImageUsage": {
+        "additionalProperties": true,
+        "properties": {
+          "input_tokens": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Input Tokens"
+          },
+          "output_tokens": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Output Tokens"
+          },
+          "total_tokens": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Total Tokens"
+          }
+        },
+        "title": "ImageUsage",
+        "type": "object"
+      },
+      "ImagesCancelParams": {
+        "additionalProperties": false,
+        "properties": {
+          "request_id": {
+            "title": "Request Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "request_id"
+        ],
+        "title": "ImagesCancelParams",
+        "type": "object"
+      },
+      "ImagesCancelResult": {
+        "additionalProperties": false,
+        "properties": {
+          "cancelled": {
+            "title": "Cancelled",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "cancelled"
+        ],
+        "title": "ImagesCancelResult",
+        "type": "object"
+      },
+      "ImagesCapabilitiesResult": {
+        "additionalProperties": false,
+        "properties": {
+          "providers": {
+            "items": {
+              "$ref": "#/components/schemas/ImageProviderCapabilities"
+            },
+            "title": "Providers",
+            "type": "array"
+          }
+        },
+        "required": [
+          "providers"
+        ],
+        "title": "ImagesCapabilitiesResult",
+        "type": "object"
+      },
+      "ImagesCreateParams": {
+        "additionalProperties": false,
+        "description": "Generate, or edit when ``images`` is not empty. Each image and the mask is a data URL, an http(s) URL\nor an absolute path on the gateway's machine. ``request_id`` is the client's own id: it tags\n``images.partial`` events and is what ``images.cancel`` takes.",
+        "properties": {
+          "profile": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Profile"
+          },
+          "provider": {
+            "title": "Provider",
+            "type": "string"
+          },
+          "request_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Request Id",
+            "type": "string"
+          },
+          "prompt": {
+            "title": "Prompt",
+            "type": "string"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Model"
+          },
+          "images": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Images",
+            "type": "array"
+          },
+          "mask": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Mask"
+          },
+          "n": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "N"
+          },
+          "size": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Size"
+          },
+          "quality": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Quality"
+          },
+          "background": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Background"
+          },
+          "output_format": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Output Format"
+          },
+          "output_compression": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Output Compression"
+          },
+          "moderation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Moderation"
+          },
+          "complexity": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Complexity"
+          },
+          "partial_images": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Partial Images"
+          }
+        },
+        "required": [
+          "provider",
+          "request_id",
+          "prompt"
+        ],
+        "title": "ImagesCreateParams",
+        "type": "object"
+      },
+      "ImagesListParams": {
+        "additionalProperties": false,
+        "properties": {
+          "profile": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Profile"
+          },
+          "limit": {
+            "default": 50,
+            "maximum": 200,
+            "minimum": 1,
+            "title": "Limit",
+            "type": "integer"
+          },
+          "before": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Before"
+          }
+        },
+        "title": "ImagesListParams",
+        "type": "object"
+      },
+      "ImagesListResult": {
+        "additionalProperties": false,
+        "properties": {
+          "records": {
+            "items": {
+              "$ref": "#/components/schemas/ImageRecord"
+            },
+            "title": "Records",
+            "type": "array"
+          },
+          "next": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next"
+          }
+        },
+        "required": [
+          "records",
+          "next"
+        ],
+        "title": "ImagesListResult",
+        "type": "object"
+      },
+      "ImagesPartialPayload": {
+        "additionalProperties": false,
+        "description": "``partial_images`` is a maximum: a fast render sends fewer previews, or none.",
+        "properties": {
+          "request_id": {
+            "title": "Request Id",
+            "type": "string"
+          },
+          "index": {
+            "title": "Index",
+            "type": "integer"
+          },
+          "image_data": {
+            "title": "Image Data",
+            "type": "string"
+          }
+        },
+        "required": [
+          "request_id",
+          "index",
+          "image_data"
+        ],
+        "title": "ImagesPartialPayload",
+        "type": "object"
+      },
+      "ImagesProviderParams": {
+        "additionalProperties": false,
+        "properties": {
+          "profile": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Profile"
+          },
+          "provider": {
+            "title": "Provider",
+            "type": "string"
+          }
+        },
+        "required": [
+          "provider"
+        ],
+        "title": "ImagesProviderParams",
+        "type": "object"
+      },
+      "ImagesSettingsSetParams": {
+        "additionalProperties": false,
+        "description": "Absent fields stay as they are. An empty ``endpoint`` or ``api_key`` clears the provider's own value,\nwhich brings the chat provider's back. ``activate`` makes it the agent's image provider. ``everywhere``\ndoes both for every agent on this machine, and for each one created later; false ends that for new ones.",
+        "properties": {
+          "profile": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Profile"
+          },
+          "provider": {
+            "title": "Provider",
+            "type": "string"
+          },
+          "endpoint": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Endpoint"
+          },
+          "deployments": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Deployments"
+          },
+          "deployment": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Deployment"
+          },
+          "api_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Api Key"
+          },
+          "activate": {
+            "default": false,
+            "title": "Activate",
+            "type": "boolean"
+          },
+          "everywhere": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Everywhere"
+          }
+        },
+        "required": [
+          "provider"
+        ],
+        "title": "ImagesSettingsSetParams",
+        "type": "object"
+      },
+      "ImagesTestResult": {
+        "additionalProperties": false,
+        "properties": {
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "error_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Error Type"
+          }
+        },
+        "required": [
+          "ok",
+          "message"
+        ],
+        "title": "ImagesTestResult",
         "type": "object"
       },
       "InboxItem": {
@@ -31113,6 +32642,52 @@
         "title": "PlanGauge",
         "type": "object"
       },
+      "PlanLimitsResult": {
+        "additionalProperties": false,
+        "description": "``windows`` is empty for a login without a plan (an API key) or before the first reading. ``stale``: the last\ngood reading is too old to be trusted as current; ``as_of`` (epoch seconds) says from when it is. ``copilot`` is\nnull without a signed-in Copilot CLI.",
+        "properties": {
+          "windows": {
+            "items": {
+              "$ref": "#/components/schemas/ProviderUsageWindow"
+            },
+            "title": "Windows",
+            "type": "array"
+          },
+          "as_of": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of"
+          },
+          "stale": {
+            "title": "Stale",
+            "type": "boolean"
+          },
+          "copilot": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CopilotPlan"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "windows",
+          "as_of",
+          "stale",
+          "copilot"
+        ],
+        "title": "PlanLimitsResult",
+        "type": "object"
+      },
       "PlanUsage": {
         "additionalProperties": false,
         "description": "``hermes_cli/model_picker_usage.py::PickerUsage.to_payload`` \u2014 usage-window plan chrome.",
@@ -33735,6 +35310,137 @@
         "title": "ProfileCanonicalSession",
         "type": "object"
       },
+      "ProfileCard": {
+        "additionalProperties": false,
+        "description": "Every text is empty until the user fills it in. Limits, in characters: name 120; about, likes and replies 2000;\nnotes 4000; 50 resources of title 200, url 2000, note 500.",
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "about": {
+            "title": "About",
+            "type": "string"
+          },
+          "likes": {
+            "title": "Likes",
+            "type": "string"
+          },
+          "replies": {
+            "title": "Replies",
+            "type": "string"
+          },
+          "notes": {
+            "title": "Notes",
+            "type": "string"
+          },
+          "github": {
+            "title": "Github",
+            "type": "string"
+          },
+          "resources": {
+            "items": {
+              "$ref": "#/components/schemas/ProfileResource"
+            },
+            "title": "Resources",
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "about",
+          "likes",
+          "replies",
+          "notes",
+          "github",
+          "resources"
+        ],
+        "title": "ProfileCard",
+        "type": "object"
+      },
+      "ProfileCardChanges": {
+        "additionalProperties": false,
+        "description": "The fields to change; an absent one stays as it is, ``\"\"`` or ``[]`` clears it.",
+        "properties": {
+          "name": {
+            "default": "",
+            "title": "Name",
+            "type": "string"
+          },
+          "about": {
+            "default": "",
+            "title": "About",
+            "type": "string"
+          },
+          "likes": {
+            "default": "",
+            "title": "Likes",
+            "type": "string"
+          },
+          "replies": {
+            "default": "",
+            "title": "Replies",
+            "type": "string"
+          },
+          "notes": {
+            "default": "",
+            "title": "Notes",
+            "type": "string"
+          },
+          "github": {
+            "default": "",
+            "title": "Github",
+            "type": "string"
+          },
+          "resources": {
+            "items": {
+              "$ref": "#/components/schemas/ProfileResourceInput"
+            },
+            "title": "Resources",
+            "type": "array"
+          }
+        },
+        "title": "ProfileCardChanges",
+        "type": "object"
+      },
+      "ProfileCardResult": {
+        "additionalProperties": false,
+        "properties": {
+          "card": {
+            "$ref": "#/components/schemas/ProfileCard"
+          }
+        },
+        "required": [
+          "card"
+        ],
+        "title": "ProfileCardResult",
+        "type": "object"
+      },
+      "ProfileCardSetParams": {
+        "additionalProperties": false,
+        "properties": {
+          "profile": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Profile"
+          },
+          "card": {
+            "$ref": "#/components/schemas/ProfileCardChanges"
+          }
+        },
+        "required": [
+          "card"
+        ],
+        "title": "ProfileCardSetParams",
+        "type": "object"
+      },
       "ProfileCreateReceipt": {
         "additionalProperties": false,
         "description": "What ``hermes profile create`` prints about a new profile, read on the machine (and in the\nprofile scope) that made it: built after a local create, or sent by the gateway that made it\n(``profiles.create`` with ``report``). The contract uses this type itself; a stdlib dataclass, so a\nlocal create never loads pydantic. A client treats a receipt missing a field, or with a wrong type,\nas an unknown outcome.",
@@ -33980,6 +35686,54 @@
           }
         },
         "title": "ProfileParams",
+        "type": "object"
+      },
+      "ProfileResource": {
+        "additionalProperties": false,
+        "properties": {
+          "title": {
+            "default": "",
+            "title": "Title",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          },
+          "note": {
+            "default": "",
+            "title": "Note",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "title": "ProfileResource",
+        "type": "object"
+      },
+      "ProfileResourceInput": {
+        "additionalProperties": false,
+        "properties": {
+          "title": {
+            "default": "",
+            "title": "Title",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          },
+          "note": {
+            "default": "",
+            "title": "Note",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "title": "ProfileResourceInput",
         "type": "object"
       },
       "ProfileRow": {
@@ -43080,6 +44834,7 @@
       },
       "SessionForeignImportResult": {
         "additionalProperties": false,
+        "description": "``subchats`` counts the subagent runs this call added.",
         "properties": {
           "session_id": {
             "title": "Session Id",
@@ -43089,6 +44844,11 @@
             "default": false,
             "title": "Already Imported",
             "type": "boolean"
+          },
+          "subchats": {
+            "default": 0,
+            "title": "Subchats",
+            "type": "integer"
           }
         },
         "required": [
@@ -44667,6 +46427,273 @@
         "title": "SessionSetHiddenResult",
         "type": "object"
       },
+      "SessionSkill": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Category"
+          },
+          "state": {
+            "$ref": "#/components/schemas/SessionSkillState"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "default_enabled": {
+            "title": "Default Enabled",
+            "type": "boolean"
+          },
+          "locked": {
+            "anyOf": [
+              {
+                "enum": [
+                  "essential",
+                  "managed"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Locked"
+          }
+        },
+        "required": [
+          "name",
+          "description",
+          "state",
+          "enabled",
+          "default_enabled"
+        ],
+        "title": "SessionSkill",
+        "type": "object"
+      },
+      "SessionSkillPack": {
+        "additionalProperties": false,
+        "description": "A skill bundle as one switch. ``on`` loads the first of ``skills`` and makes the others available.",
+        "properties": {
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "skills": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Skills",
+            "type": "array"
+          },
+          "missing": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Missing",
+            "type": "array"
+          },
+          "state": {
+            "enum": [
+              "inherit",
+              "on",
+              "available",
+              "off",
+              "mixed"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "name",
+          "description",
+          "skills",
+          "missing",
+          "state"
+        ],
+        "title": "SessionSkillPack",
+        "type": "object"
+      },
+      "SessionSkillState": {
+        "description": "A chat's own choice for one skill (``agent/chat_skills.py``): ``inherit`` follows the config; ``on`` is\nloadable and its text goes to the model with the next message; ``available`` is loadable even where the\nconfig disables it; ``off`` is hidden from the model and refused by the skill tools.",
+        "enum": [
+          "inherit",
+          "on",
+          "available",
+          "off"
+        ],
+        "title": "SessionSkillState",
+        "type": "string"
+      },
+      "SessionSkillsChangedPayload": {
+        "additionalProperties": false,
+        "description": "``gateway/session_skills.py``: every choice this chat now has; a skill not named follows the config.",
+        "properties": {
+          "states": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/SessionSkillState"
+            },
+            "title": "States",
+            "type": "object"
+          }
+        },
+        "required": [
+          "states"
+        ],
+        "title": "SessionSkillsChangedPayload",
+        "type": "object"
+      },
+      "SessionSkillsParams": {
+        "additionalProperties": false,
+        "properties": {
+          "profile": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Profile"
+          },
+          "session_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Session Id"
+          }
+        },
+        "title": "SessionSkillsParams",
+        "type": "object"
+      },
+      "SessionSkillsResult": {
+        "additionalProperties": false,
+        "properties": {
+          "session_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Session Id"
+          },
+          "skills": {
+            "items": {
+              "$ref": "#/components/schemas/SessionSkill"
+            },
+            "title": "Skills",
+            "type": "array"
+          },
+          "packs": {
+            "items": {
+              "$ref": "#/components/schemas/SessionSkillPack"
+            },
+            "title": "Packs",
+            "type": "array"
+          }
+        },
+        "required": [
+          "skills",
+          "packs"
+        ],
+        "title": "SessionSkillsResult",
+        "type": "object"
+      },
+      "SessionSkillsSetParams": {
+        "additionalProperties": false,
+        "properties": {
+          "profile": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Profile"
+          },
+          "session_id": {
+            "title": "Session Id",
+            "type": "string"
+          },
+          "packs": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/SessionSkillState"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Packs"
+          },
+          "skills": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/SessionSkillState"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Skills"
+          }
+        },
+        "required": [
+          "session_id"
+        ],
+        "title": "SessionSkillsSetParams",
+        "type": "object"
+      },
       "SessionStats": {
         "additionalProperties": false,
         "description": "``gateway/session_usage.py::usage_stats``: session-cumulative counters (the agent's ``session_*``),\ncontext / compressor figures, rolling latency and throughput, rate-limit state, live subagents.",
@@ -44917,6 +46944,49 @@
           "output"
         ],
         "title": "SessionStatusResult",
+        "type": "object"
+      },
+      "SessionSubchatsParams": {
+        "additionalProperties": false,
+        "properties": {
+          "profile": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Profile"
+          },
+          "session_id": {
+            "title": "Session Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "session_id"
+        ],
+        "title": "SessionSubchatsParams",
+        "type": "object"
+      },
+      "SessionSubchatsResult": {
+        "additionalProperties": false,
+        "properties": {
+          "subchats": {
+            "items": {
+              "$ref": "#/components/schemas/SubchatRow"
+            },
+            "title": "Subchats",
+            "type": "array"
+          }
+        },
+        "required": [
+          "subchats"
+        ],
+        "title": "SessionSubchatsResult",
         "type": "object"
       },
       "SessionTitleParams": {
@@ -49428,6 +51498,42 @@
             ],
             "default": null,
             "title": "Tool Preview"
+          },
+          "tool_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Tool Path"
+          },
+          "tool_line": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Tool Line"
+          },
+          "tool_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Tool Text"
           }
         },
         "required": [
@@ -49857,6 +51963,47 @@
           "subagent_id"
         ],
         "title": "SubagentTailResult",
+        "type": "object"
+      },
+      "SubchatRow": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "started_at": {
+            "title": "Started At",
+            "type": "number"
+          },
+          "ended_at": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ended At"
+          },
+          "message_count": {
+            "title": "Message Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "started_at",
+          "ended_at",
+          "message_count"
+        ],
+        "title": "SubchatRow",
         "type": "object"
       },
       "SubscriptionChangeEffect": {
@@ -52696,6 +54843,189 @@
           "available"
         ],
         "title": "UsageModel",
+        "type": "object"
+      },
+      "UsageReportParams": {
+        "additionalProperties": false,
+        "properties": {
+          "profile": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Profile"
+          },
+          "period": {
+            "default": "month",
+            "enum": [
+              "day",
+              "week",
+              "month",
+              "year"
+            ],
+            "title": "Period",
+            "type": "string"
+          }
+        },
+        "title": "UsageReportParams",
+        "type": "object"
+      },
+      "UsageReportResult": {
+        "additionalProperties": false,
+        "description": "``reading`` is 0 to 1 while logs are still being read, so ask again; null once everything is counted.\n``first`` is when the oldest counted request was made. ``eur_per_usd`` is null without an exchange rate.",
+        "properties": {
+          "from": {
+            "title": "From",
+            "type": "string"
+          },
+          "first": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/UsageRow"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "reading": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reading"
+          },
+          "eur_per_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Eur Per Usd"
+          },
+          "eur_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Eur Date"
+          }
+        },
+        "required": [
+          "from",
+          "first",
+          "rows",
+          "reading",
+          "eur_per_usd",
+          "eur_date"
+        ],
+        "title": "UsageReportResult",
+        "type": "object"
+      },
+      "UsageRow": {
+        "additionalProperties": false,
+        "description": "One hour (``day``) or day of one model in one project. ``usd`` is what the tokens cost at API prices, null when\nno price is known. ``paid``: ``plan`` (a subscription covers it), ``key`` (billed to an API key), ``local``.",
+        "properties": {
+          "at": {
+            "title": "At",
+            "type": "string"
+          },
+          "source": {
+            "enum": [
+              "claude-code",
+              "copilot",
+              "hermes"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "model": {
+            "title": "Model",
+            "type": "string"
+          },
+          "project": {
+            "title": "Project",
+            "type": "string"
+          },
+          "paid": {
+            "enum": [
+              "plan",
+              "key",
+              "local"
+            ],
+            "title": "Paid",
+            "type": "string"
+          },
+          "requests": {
+            "title": "Requests",
+            "type": "integer"
+          },
+          "input": {
+            "title": "Input",
+            "type": "integer"
+          },
+          "output": {
+            "title": "Output",
+            "type": "integer"
+          },
+          "cache_read": {
+            "title": "Cache Read",
+            "type": "integer"
+          },
+          "cache_write": {
+            "title": "Cache Write",
+            "type": "integer"
+          },
+          "usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Usd"
+          }
+        },
+        "required": [
+          "at",
+          "source",
+          "model",
+          "project",
+          "paid",
+          "requests",
+          "input",
+          "output",
+          "cache_read",
+          "cache_write",
+          "usd"
+        ],
+        "title": "UsageRow",
         "type": "object"
       },
       "UserDeviceDescriptor": {
@@ -56391,6 +58721,42 @@
       }
     },
     {
+      "name": "session.skills",
+      "summary": "The installed skills and packs (skill bundles) with this chat's own state for each.",
+      "params": [
+        {
+          "name": "params",
+          "schema": {
+            "$ref": "#/components/schemas/SessionSkillsParams"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/SessionSkillsResult"
+        }
+      }
+    },
+    {
+      "name": "session.skills.set",
+      "summary": "Set one or several skills' (or packs') state for this chat only; others keep theirs. Applies from the next user message without rebuilding the system prompt. Every attached viewer gets `session.skills.changed`. All or nothing: `not_found` (field `skills` or `packs`), `skill_locked` (field: the skill).",
+      "params": [
+        {
+          "name": "params",
+          "schema": {
+            "$ref": "#/components/schemas/SessionSkillsSetParams"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/SessionSkillsResult"
+        }
+      }
+    },
+    {
       "name": "session.stats",
       "summary": "The session.usage dict on demand: what main's classic CLI read off its agent.",
       "params": [
@@ -57165,6 +59531,18 @@
       ]
     },
     {
+      "name": "images.partial",
+      "summary": "A preview of a running images.create, sent only to the client that started it.",
+      "params": [
+        {
+          "name": "payload",
+          "schema": {
+            "$ref": "#/components/schemas/ImagesPartialPayload"
+          }
+        }
+      ]
+    },
+    {
       "name": "message.complete",
       "summary": "The turn ended: final text, usage and outcome.",
       "params": [
@@ -57592,6 +59970,18 @@
           "name": "payload",
           "schema": {
             "$ref": "#/components/schemas/SessionResumeProgressPayload"
+          }
+        }
+      ]
+    },
+    {
+      "name": "session.skills.changed",
+      "summary": "A viewer changed which skills this chat uses; refetch `session.skills` for the full list.",
+      "params": [
+        {
+          "name": "payload",
+          "schema": {
+            "$ref": "#/components/schemas/SessionSkillsChangedPayload"
           }
         }
       ]

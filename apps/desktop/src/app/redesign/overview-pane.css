@@ -86,7 +86,7 @@
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  border-radius: var(--portal-radius-round);
+  border-radius: 4px;
   box-shadow: var(--portal-shadow-floating);
 }
 
@@ -94,13 +94,9 @@
   content: '';
   position: absolute;
   inset: 0;
-  border-radius: var(--portal-radius-round);
+  border-radius: 4px;
   background: radial-gradient(circle at 30% 24%, color-mix(in srgb, var(--portal-raw-pure-white) 24%, transparent), transparent 58%);
   pointer-events: none;
-}
-
-.portal-overview-orb-tile {
-  clip-path: circle(50%);
 }
 
 /* Group chat avatar stack (Figma 3175:11109): up to 4 overlapping 88px orbs + optional +N pill. */
@@ -672,7 +668,7 @@
   height: 1.25rem;
   flex-shrink: 0;
   overflow: hidden;
-  border-radius: var(--portal-radius-round);
+  border-radius: 3px;
 }
 
 .portal-overview-row-meta[data-status-tone='working'] {

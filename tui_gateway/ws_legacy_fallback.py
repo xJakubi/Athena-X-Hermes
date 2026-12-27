@@ -32,7 +32,7 @@ _connection_profile_home: contextvars.ContextVar[str | None] = contextvars.Conte
 _SESSION_NAMESPACES = ("session.", "prompt.", "message.")
 _SESSION_FALLBACK_ALLOWED = frozenset({
     "session.most_recent", "session.active_list", "session.events.stats",
-    "session.foreign.list", "session.foreign.preview", "session.foreign.import",
+    "session.foreign.list", "session.foreign.preview", "session.foreign.import", "session.subchats",
 })
 # Sidecar verbs whose handler acts on PROCESS-global state. In a TUI's own sidecar that state was
 # that TUI's alone; on the shared owner it is every chat's, Desktop window's and served profile's:

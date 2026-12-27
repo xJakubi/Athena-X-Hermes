@@ -1423,6 +1423,7 @@ function ToolRunFrame({
       data-tool-count={count}
       data-tool-group=""
       data-tool-group-open={expanded ? '' : undefined}
+      data-tool-live={live ? '' : undefined}
       data-tool-summarized={summarized ? '' : undefined}
       inert={collapsed}
       initial={shouldAnimateIn ? { height: 0 } : false}

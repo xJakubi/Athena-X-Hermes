@@ -1,0 +1,335 @@
+.profile-page {
+  position: relative;
+  display: grid;
+  height: 100%;
+  align-content: start;
+  gap: 2.25rem;
+  overflow-y: auto;
+  padding: 2.5rem clamp(1.5rem, 5vw, 4rem) 4rem;
+  background: var(--theme-background-seed);
+  color: var(--portal-text-primary);
+  font-size: 0.875rem;
+}
+
+.profile-page > * {
+  position: relative;
+  width: 100%;
+  max-width: 68rem;
+}
+
+/* The chrome from the welcome screen, turned away and nearly out: it recedes as the page scrolls. */
+.profile-page > .profile-art {
+  position: absolute;
+  inset: 0 0 auto auto;
+  width: 46rem;
+  max-width: 100%;
+  height: 30rem;
+  animation: profile-recede linear both;
+  animation-range: 0 26rem;
+  animation-timeline: scroll(nearest);
+  background: url('../../assets/studio-chrome.webp') right -6rem top 30% / auto 135% no-repeat;
+  mask-composite: intersect;
+  mask-image: linear-gradient(250deg, #000, transparent 68%), linear-gradient(#000 45%, transparent);
+  opacity: 0.34;
+}
+
+@keyframes profile-recede {
+  to {
+    opacity: 0;
+    transform: translateY(-3rem) scale(0.9);
+  }
+}
+
+.profile-page :is(input, textarea) {
+  min-width: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  outline: none;
+}
+
+.profile-page :is(input, textarea)::placeholder {
+  color: var(--portal-text-quaternary);
+}
+
+.profile-name {
+  width: 100%;
+  font-size: clamp(2.5rem, 6vw, 4rem) !important;
+  font-weight: 500 !important;
+  letter-spacing: -0.045em;
+  line-height: 1.1 !important;
+}
+
+.profile-page > header > p {
+  display: flex;
+  gap: 0.75rem;
+  margin: 0.5rem 0 0;
+  color: var(--portal-text-tertiary);
+}
+
+.profile-page > header [role='status'] {
+  color: var(--portal-text-brand);
+}
+
+.profile-page > header [data-error],
+.profile-error {
+  color: var(--portal-text-danger) !important;
+}
+
+.profile-error {
+  margin: auto;
+}
+
+/* ── Calendar ──────────────────────────────────────────────────────────────────────────────── */
+.activity > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.5rem;
+  margin-block-end: 0.875rem;
+  color: var(--portal-text-tertiary);
+}
+
+.activity > header > button {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  cursor: pointer;
+}
+
+.activity > header > button::before {
+  width: 0.625rem;
+  height: 0.625rem;
+  margin-inline-end: 0.125rem;
+  border-radius: 2px;
+  background: #d5d5da;
+  content: '';
+  transition: scale 0.5s var(--studio-spring);
+}
+
+.activity > header > [data-layer='hermes']::before {
+  border-radius: 50%;
+  background: var(--portal-text-brand);
+}
+
+.activity > header > [aria-pressed='false'] {
+  opacity: 0.5;
+}
+
+.activity > header > [aria-pressed='false']::before {
+  scale: 0.5;
+}
+
+.activity b {
+  color: var(--portal-text-primary);
+  font-weight: 500;
+}
+
+.activity [role='alert'] {
+  color: var(--portal-text-danger);
+}
+
+.activity-waiting {
+  height: 9rem;
+  margin: 0;
+  color: var(--portal-text-quaternary);
+}
+
+.activity-grid {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+  grid-template-rows: 1.25rem;
+  gap: 3px;
+}
+
+.activity-grid > small {
+  grid-row: 1;
+  color: var(--portal-text-quaternary);
+  font-size: 0.6875rem;
+  white-space: nowrap;
+}
+
+.activity-grid > i {
+  display: grid;
+  animation: activity-pop 0.6s var(--studio-spring) both;
+  animation-delay: calc(var(--wave) * 8ms);
+  aspect-ratio: 1;
+  border-radius: 11%;
+  background: #17171a;
+  place-items: center;
+  transition: background-color 0.3s ease;
+}
+
+.activity-grid > i:hover {
+  outline: 1.5px solid var(--portal-text-primary);
+  outline-offset: 1px;
+}
+
+.activity-grid:not([data-hide-github]) > [data-github='1'] {
+  background: #35353a;
+}
+
+.activity-grid:not([data-hide-github]) > [data-github='2'] {
+  background: #5d5d65;
+}
+
+.activity-grid:not([data-hide-github]) > [data-github='3'] {
+  background: #98989f;
+}
+
+.activity-grid:not([data-hide-github]) > [data-github='4'] {
+  background: #e8e8ec;
+}
+
+/* The metal plates lie over the cells, which then only answer the pointer. */
+.activity-grid:has(> .activity-plates:not([data-flat])) > i {
+  animation: none;
+  opacity: 0;
+}
+
+/* Hermes: a light that fills more of the cell the more you talked. */
+.activity-grid > i::after {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: var(--portal-raw-accent);
+  box-shadow: 0 0 0 1px rgb(7 7 7 / 0.55);
+  content: '';
+  pointer-events: none;
+  scale: 0;
+  transition: scale 0.5s var(--studio-spring);
+}
+
+.activity-grid:not([data-hide-hermes]) > [data-hermes='1']::after {
+  scale: 0.34;
+}
+
+.activity-grid:not([data-hide-hermes]) > [data-hermes='2']::after {
+  scale: 0.5;
+}
+
+.activity-grid:not([data-hide-hermes]) > [data-hermes='3']::after {
+  scale: 0.68;
+}
+
+.activity-grid:not([data-hide-hermes]) > [data-hermes='4']::after {
+  scale: 0.86;
+}
+
+@keyframes activity-pop {
+  from {
+    opacity: 0;
+    scale: 0;
+  }
+}
+
+.activity-tip {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  left: 0;
+  width: 0;
+  pointer-events: none;
+}
+
+.activity-tip > span {
+  position: absolute;
+  bottom: 0.5rem;
+  display: grid;
+  padding: 0.375rem 0.625rem;
+  border: 1px solid var(--portal-stroke-floating);
+  border-radius: var(--studio-corner);
+  background: var(--portal-surface-elevated);
+  color: var(--portal-text-tertiary);
+  font-size: 0.75rem;
+  translate: -50%;
+  white-space: nowrap;
+}
+
+/* ── Fields ────────────────────────────────────────────────────────────────────────────────── */
+.profile-github,
+.profile-github > label {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--portal-text-tertiary);
+}
+
+.profile-github {
+  margin-block-start: -1rem;
+}
+
+.profile-github input {
+  width: 12rem;
+  border-block-end: 1px solid var(--portal-stroke-hairline);
+  color: var(--portal-text-primary);
+  padding-block: 0.25rem;
+}
+
+.profile-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(24rem, 100%), 1fr));
+  gap: 0 3rem;
+}
+
+.profile-field {
+  display: grid;
+  gap: 0.375rem;
+  padding-block: 0.875rem 1.5rem;
+  border-block-start: 1px solid var(--portal-stroke-hairline);
+  transition: border-color 0.2s ease;
+}
+
+.profile-field:focus-within,
+.profile-github input:focus {
+  border-color: var(--portal-text-brand);
+}
+
+.profile-field > span,
+.profile-page h2 {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.profile-field > textarea {
+  color: var(--portal-text-secondary);
+  field-sizing: content;
+  line-height: 1.55;
+  resize: none;
+}
+
+.profile-resources {
+  display: grid;
+  justify-items: start;
+  gap: 0.75rem;
+}
+
+.profile-resources > ul {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.profile-resources li {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 1fr 1.6fr 1.6fr auto;
+  gap: 1rem;
+  padding-block: 0.5rem;
+  border-block-start: 1px solid var(--portal-stroke-hairline);
+}
+
+.profile-resources li > input:not(:first-child) {
+  color: var(--portal-text-tertiary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .activity-grid > i,
+  .profile-page > .profile-art {
+    animation: none;
+  }
+}

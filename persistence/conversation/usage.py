@@ -11,13 +11,13 @@ Applying one delta:
 
 ``task`` on a delta names a per-turn route (``voice_chat``): its calls count in the session counters and land in their own attribution row, which never becomes the recent route and is summed by ``auxiliary_usage_by_task``.
 
-``UsageAnalytics`` is the read-only analytics surface over the same store: the dashboard's usage and model reads and the insights reads, one verb per read. Each returns fresh mutable dicts keyed by the names its docstring lists. Aggregates follow SQL: a sum over no rows or only unset cells is ``None`` (a sum documented as 0 when unset is 0 then), a count is 0, an average over no rows ``None``, and a distinct count counts sessions once. The dashboard reads take sessions started strictly after ``started_after``; the insights reads take sessions started at or after ``started_since`` and, with a non-empty ``source``, only sessions of that source plus ``local`` sessions whose creating surface is that source. Per-call usage rows are the attribution rows, with an unset provider, base URL or mode as ``''``. No analytics read drains the usage queue.
+``UsageAnalytics`` is the read-only analytics surface over the same store: the dashboard's usage and model reads and the insights reads, one verb per read. Each returns fresh mutable dicts keyed by the names its docstring lists. Aggregates follow SQL: a sum over no rows or only unset cells is ``None`` (a sum documented as 0 when unset is 0 then), a count is 0, an average over no rows ``None``, and a distinct count counts sessions once. The dashboard reads take sessions started strictly after ``started_after``, except ``user_messages_by_day``, which takes messages by their own time; the insights reads take sessions started at or after ``started_since`` and, with a non-empty ``source``, only sessions of that source plus ``local`` sessions whose creating surface is that source. Per-call usage rows are the attribution rows, with an unset provider, base URL or mode as ``''``. No analytics read drains the usage queue.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Mapping, Optional, Protocol, runtime_checkable
+from typing import Mapping, Optional, Protocol, Sequence, runtime_checkable
 
 from ..core.identity import JsonValue, SessionId
 
@@ -233,6 +233,13 @@ class UsageAnalytics(Protocol):
 
     def auxiliary_usage_by_model_task(self, *, started_after: float) -> list[dict[str, JsonValue]]:
         """Per-call usage rows with a task of the sessions grouped by (``model``, ``task``, ``billing_provider``), ordered by input plus output tokens descending, ties unordered: the four token sums, ``estimated_cost``, ``sessions`` (distinct), ``api_calls`` and ``last_used_at``. ``[]`` on a store that predates the task dimension."""
+        ...
+
+    def user_messages_by_day(self, *, since: float, exclude_sources: Sequence[str] = ()) -> list[dict[str, JsonValue]]:
+        """The messages a person sent at or after ``since``, grouped by the local calendar day of their own timestamp in the process timezone (``day``, ``YYYY-MM-DD``), ordered by day: ``messages``. ``[]`` on a store that predates the columns this reads.
+
+        Counted: ``user`` rows the chat still shows (live or compaction-archived, not rewound), mid-turn steers and safety-refused messages included, each once by its ``message_uid`` however many copies a compaction, a rotation or a branch made. Not counted: rows of subagent runs and of sessions whose source is in ``exclude_sources``; rows with any other display kind (notifications, hidden prompts); handoff summaries and the prompts Hermes writes itself (``session_rules.turns``); messages only observed in a group; empty rows.
+        """
         ...
 
     # ── insights reads: sessions started at or after ``started_since`` ────────

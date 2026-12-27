@@ -31,7 +31,11 @@ describe('a Desktop group chat row yields its member count to the row ellipsis',
     expect(selector).toContain(':has(:focus-visible)')
     expect(selector).toContain("[data-state='open']")
     expect(selector).toContain(":has(.portal-row-action[data-state='open'])")
-    expect(selector).toContain('.portal-session-meta > :not(.portal-session-source-badge)')
+    // Each part by name, never "anything but the badge": a rule with :has() that ends in any element restyles
+    // everything below every element some :has() watches, on every change (a letter typed restyled the message box).
+    expect(selector).toContain(
+      '.portal-session-meta > :is(.portal-session-meta-agent, .portal-session-meta-sep, .portal-type-slot, time)'
+    )
     expect(selector).toContain("[data-slot='canonical-group-meta']")
   })
 

@@ -1,0 +1,186 @@
+/* Search: a panel of metal that pours in from the left edge (search-metal.ts). The page behind stays in view. */
+
+.search-dim {
+  background: rgb(0 0 0 / 22%);
+  animation: search-dim-in 0.16s ease-out;
+}
+
+/* On its way out it must not catch the click that is already meant for the page. */
+:is(.search-dim, .search-panel)[data-state='closed'] {
+  pointer-events: none !important;
+}
+
+.search-dim[data-state='closed'] {
+  animation: search-dim-out 0.2s ease-in forwards;
+}
+
+@keyframes search-dim-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes search-dim-out {
+  to {
+    opacity: 0;
+  }
+}
+
+.search-panel {
+  width: min(23.75rem, calc(100vw - 3rem));
+  outline: none;
+  font-family: var(--portal-font-body, inherit);
+}
+
+/* The metal is dark in every theme, so what stands on it is always light. */
+.search-panel:not([data-plain]) {
+  --search-ink: rgb(242 243 247);
+  --search-ink-soft: rgb(242 243 247 / 74%);
+  --search-ink-faint: rgb(242 243 247 / 58%);
+  --dt-foreground: var(--search-ink);
+  --dt-muted-foreground: var(--search-ink-faint);
+  --portal-stroke-keycap: rgb(242 243 247 / 18%);
+  --portal-surface-keycap: rgb(242 243 247 / 6%);
+  --portal-text-primary: var(--search-ink);
+  --portal-text-secondary: var(--search-ink-soft);
+  --portal-text-tertiary: var(--search-ink-faint);
+  --ui-accent: #6ea8ff;
+  --ui-text-primary: var(--search-ink);
+  --ui-text-secondary: var(--search-ink-soft);
+  --ui-text-tertiary: var(--search-ink-faint);
+  color: var(--search-ink);
+  color-scheme: dark;
+}
+
+/* The metal draws the way out; this only says how long it takes. */
+.search-panel[data-state='closed'] {
+  animation: search-pour-out 0.34s linear forwards;
+}
+
+@keyframes search-pour-out {
+  to {
+    --search-gone: 1;
+  }
+}
+
+.search-body {
+  position: relative;
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  padding-top: max(1rem, var(--titlebar-band-height, 0px));
+}
+
+/* Until the first frame of the metal, which carries it in. */
+.search-panel:not([data-plain]) .search-body {
+  transform: translateX(-100%);
+  will-change: transform;
+}
+
+.search-panel [data-slot='command'] {
+  min-height: 0;
+  flex: 1;
+  border-radius: 0;
+  background: none;
+  color: inherit;
+}
+
+.search-panel [data-slot='command-input-wrapper'] {
+  height: 3.25rem;
+  flex: none;
+  gap: 0.75rem;
+  border-bottom: 0;
+  padding-inline: 1.5rem 1.25rem;
+}
+
+.search-panel [data-slot='command-input'] {
+  height: 100%;
+  padding-block: 0;
+  caret-color: #6ea8ff;
+  font-size: 1.0625rem;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  text-overflow: ellipsis;
+}
+
+.search-panel [data-slot='command-list'] {
+  min-height: 0;
+  max-height: none;
+  flex: 1;
+  padding-bottom: 1rem;
+  scroll-padding-block: 0.5rem;
+}
+
+/* The slab is placed in this box and may not make it longer; `isolate` keeps it above the metal and under the words. */
+.search-panel [cmdk-list-sizer] {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+}
+
+.search-slab {
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  right: 0.75rem;
+  left: 0.75rem;
+  height: 4rem;
+  pointer-events: none;
+  will-change: transform;
+}
+
+/* Groups below the edge are not styled or laid out until they come near: there are thousands of elements in them. */
+.search-panel [data-slot='command-group'] {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 18rem;
+  padding: 0.125rem 0.75rem 0.25rem;
+}
+
+:root .search-panel [data-slot='command-item'] {
+  min-height: calc(2.25rem - 2 * var(--portal-row-trim, 0px));
+  gap: 0.75rem;
+  border-radius: var(--studio-corner);
+  padding-inline: 0.75rem;
+}
+
+:root .search-panel:not([data-plain]) [data-slot='command-item'][data-selected='true'] {
+  background: none;
+  color: #fff;
+}
+
+.search-panel [data-slot='kbd'] {
+  border-color: var(--portal-stroke-keycap);
+  background-color: var(--portal-surface-keycap);
+  box-shadow: none;
+  color: var(--ui-text-secondary);
+}
+
+/* No graphics card to draw metal with: the same panel with a plain edge, sliding in. */
+.search-panel[data-plain] {
+  border-right: 1px solid var(--ui-stroke-secondary);
+  background: var(--portal-surface-elevated, var(--ui-chat-bubble-background));
+  box-shadow: var(--shadow-nous);
+  animation: search-slide-in 0.16s ease-out;
+}
+
+.search-panel[data-plain][data-state='closed'] {
+  animation: search-slide-out 0.16s ease-in forwards;
+}
+
+@keyframes search-slide-in {
+  from {
+    transform: translateX(-100%);
+  }
+}
+
+@keyframes search-slide-out {
+  to {
+    transform: translateX(-100%);
+  }
+}
+
+@media (forced-colors: active) {
+  .search-panel {
+    border-right: 1px solid CanvasText;
+  }
+}

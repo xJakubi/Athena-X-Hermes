@@ -7,7 +7,7 @@ from typing import Literal
 from pydantic import Field, RootModel
 
 from .base import JsonValue, Params, Result
-from .common import CanonicalClientIdentity, ProfileParams, TranscriptMessage, VoiceAside
+from .common import CanonicalClientIdentity, ProfileParams, SessionSkillState, TranscriptMessage, VoiceAside
 from .connectors_operation import ConnectionRequestPayload
 from .sessions import OpenRequestEntry, TodoState
 from .canonical import (AdmissionStatus, CanonicalClientLabel, CanonicalSessionRef, PromptResponseResult,
@@ -469,3 +469,54 @@ class SessionWorktreesResult(Result):
 canonical_method("session.worktrees", params=CanonicalSessionParams, result=SessionWorktreesResult,
                  doc="The git checkouts this conversation and its subagents ran commands or edited files in, one row per "
                      "(folder, lane); folders that no longer exist are omitted.")
+
+
+class SessionSkill(Result):
+    name: str
+    description: str
+    category: str | None = None
+    state: SessionSkillState
+    #: Whether this chat's next message can load it: ``state`` applied over ``default_enabled``.
+    enabled: bool
+    #: What the profile's config says.
+    default_enabled: bool
+    #: ``essential`` cannot be switched off; ``managed`` cannot be switched on (the administrator disabled it).
+    locked: Literal["essential", "managed"] | None = None
+
+
+class SessionSkillPack(Result):
+    """A skill bundle as one switch. ``on`` loads the first of ``skills`` and makes the others available."""
+
+    slug: str
+    name: str
+    description: str
+    skills: list[str]
+    #: Members the bundle names that are not installed.
+    missing: list[str]
+    state: Literal["inherit", "on", "available", "off", "mixed"]
+
+
+class SessionSkillsParams(ProfileParams):
+    #: Omitted: what a new chat starts from.
+    session_id: str | None = None
+
+
+class SessionSkillsResult(Result):
+    session_id: str | None = None
+    skills: list[SessionSkill]
+    packs: list[SessionSkillPack]
+
+
+class SessionSkillsSetParams(CanonicalSessionParams):
+    #: Applied first; ``skills`` then overrides single members.
+    packs: dict[str, SessionSkillState] | None = None
+    skills: dict[str, SessionSkillState] | None = None
+
+
+canonical_method("session.skills", params=SessionSkillsParams, result=SessionSkillsResult,
+                 doc="The installed skills and packs (skill bundles) with this chat's own state for each.")
+canonical_method("session.skills.set", params=SessionSkillsSetParams, result=SessionSkillsResult,
+                 doc="Set one or several skills' (or packs') state for this chat only; others keep theirs. Applies from "
+                     "the next user message without rebuilding the system prompt. Every attached viewer gets "
+                     "`session.skills.changed`. All or nothing: `not_found` (field `skills` or `packs`), "
+                     "`skill_locked` (field: the skill).")

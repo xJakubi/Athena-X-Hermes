@@ -20,6 +20,7 @@ import { OverlayView } from '../overlays/overlay-view'
 import { PanelEmpty } from '../overlays/panel'
 
 import { type ForeignImportResult, type ForeignPage, type ForeignPreview, foreignRequest } from './api'
+import { ImportAllBar } from './import-all-bar'
 
 interface SessionImportViewProps {
   owner: SessionOwnerRoute
@@ -154,6 +155,7 @@ export function SessionImportView({ owner, onClose, onOpenSession }: SessionImpo
               {copy.destination} {owner.targetProfile ?? owner.profile}
             </span>
           </div>
+          {source !== 'codex' && <ImportAllBar owner={owner} />}
         </header>
         <div className="session-import-body grid min-h-0 flex-1 grid-cols-[minmax(17rem,0.85fr)_minmax(0,1.6fr)] border-t border-(--ui-stroke-tertiary) max-[760px]:grid-cols-1">
           <aside
@@ -235,6 +237,8 @@ export function SessionImportView({ owner, onClose, onOpenSession }: SessionImpo
                         {row.label}
                         <span className="ms-auto tabular-nums">
                           {row.turn_count} {copy.messages}
+                          {row.subchats ? ` · ${row.subchats} subchats` : ''}
+                          {row.imported ? ' · in Hermes' : ''}
                         </span>
                       </span>
                       <span className="line-clamp-2 text-sm font-medium leading-5 text-(--ui-text-primary)">
@@ -277,7 +281,11 @@ export function SessionImportView({ owner, onClose, onOpenSession }: SessionImpo
                     {current.label} · {current.turn_count} {copy.messages}
                   </p>
                 </div>
-                <div aria-live="polite" className="session-import-preview min-h-0 flex-1 overflow-y-auto px-8 pb-8" key={current.id}>
+                <div
+                  aria-live="polite"
+                  className="session-import-preview min-h-0 flex-1 overflow-y-auto px-8 pb-8"
+                  key={current.id}
+                >
                   {preview.isPending && <Loader className="mx-auto my-12 grid" label={copy.previewLoading} />}
                   {preview.isError && (
                     <ErrorState description={copy.previewHelp} title={copy.previewError}>

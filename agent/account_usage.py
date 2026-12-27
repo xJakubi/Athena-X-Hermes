@@ -677,6 +677,26 @@ def redeem_codex_reset_credit(
     return _codex_reset_outcome(body, available, token)
 
 
+def _anthropic_limit_windows(limits: Any) -> list[AccountUsageWindow]:
+    """The payload's ``limits`` list: every cap this plan has, a model family's under the name Anthropic gives it (the
+    ``seven_day_<family>`` keys know Opus and Sonnet only). Percent here is always 0-100."""
+    windows: list[AccountUsageWindow] = []
+    for limit in limits if isinstance(limits, list) else []:
+        if not isinstance(limit, dict):
+            continue
+        used = limit["percent_precise"] if _is_num(limit.get("percent_precise")) else limit.get("percent")
+        if not _is_num(used):
+            continue
+        scope, weekly = limit.get("scope") or {}, limit.get("group") == "weekly"
+        family = (scope.get("model") or {}).get("display_name") or limit.get("scope_key") if scope else None
+        if scope and not family:
+            continue  # capped by something other than a model (a surface): not a window of this login's chats
+        label = f"{family} {'week' if weekly else 'session'}" if family else "Current week" if weekly else "Current session"
+        windows.append(AccountUsageWindow(label=label, used_percent=float(used), reset_at=_parse_dt(limit.get("resets_at")),
+                                          scope="model" if family else "account"))
+    return windows
+
+
 def _get_anthropic_usage_payload(token: str) -> dict:
     headers = {"Authorization": f"Bearer {token}", "Accept": "application/json", "Content-Type": "application/json",
                "anthropic-beta": "oauth-2025-04-20", "User-Agent": "claude-code/2.1.0"}
@@ -770,7 +790,7 @@ def _fetch_anthropic_account_usage(
             raise
         token = refreshed
         payload = attempt.anthropic_payload(token)
-    windows = _usage_windows(
+    windows = _anthropic_limit_windows(payload.get("limits")) or _usage_windows(
         payload, (("five_hour", "Current session"), ("seven_day", "Current week"), ("seven_day_opus", "Opus week"),
                   ("seven_day_sonnet", "Sonnet week")), "utilization", "resets_at", fraction=True,
         model_scoped={"seven_day_opus", "seven_day_sonnet"},

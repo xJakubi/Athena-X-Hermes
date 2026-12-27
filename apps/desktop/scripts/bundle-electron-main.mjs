@@ -22,7 +22,8 @@ function productIdentity(source, stamp) {
     env: { ...process.env, HERMES_DESKTOP_VARIANT: variant, HERMES_PAYLOAD_TAG: stamp.tag || '',
       // Commit builds stamp source='commit-build'; the display name carries
       // the short SHA (see product-identity.cjs). Tagged builds pass ''.
-      HERMES_BUILD_COMMIT: stamp.source === 'commit-build' ? (stamp.commit || '') : '' },
+      // One that runs from its checkout is the same app after every build: it keeps its name and its data.
+      HERMES_BUILD_COMMIT: stamp.source === 'commit-build' && stamp.payload !== 'bootstrap' ? (stamp.commit || '') : '' },
     encoding: 'utf8',
   }).trim()
 }

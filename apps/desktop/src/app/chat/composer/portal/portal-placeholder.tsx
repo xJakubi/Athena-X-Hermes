@@ -1,48 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 
+import { animationsDisabled, useAnimationsDisabled } from '@/hooks/use-animations-disabled'
 import { useI18n } from '@/i18n'
 import { en } from '@/i18n/en'
 import { DEFAULT_AGENT_DISPLAY_NAME } from '@/store/profile'
 import { usePortalShell } from '@/store/shell-variant'
 
-/** True when motion is off for this window: the OS preference OR the renderer's own pause switch. */
-export function animationsDisabled(): boolean {
-  if (typeof document !== 'undefined' && document.documentElement.hasAttribute('data-renderer-animations-paused')) {
-    return true
-  }
-
-  return typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
-}
-
-export function useAnimationsDisabled(enabled = true): boolean {
-  const [disabled, setDisabled] = useState(animationsDisabled)
-
-  useEffect(() => {
-    if (!enabled) {
-      return
-    }
-
-    const read = () => setDisabled(animationsDisabled())
-    read()
-    const query = typeof window.matchMedia === 'function' ? window.matchMedia('(prefers-reduced-motion: reduce)') : null
-
-    query?.addEventListener?.('change', read)
-
-    const observer = typeof MutationObserver === 'undefined' ? null : new MutationObserver(read)
-
-    observer?.observe(document.documentElement, {
-      attributeFilter: ['data-renderer-animations-paused'],
-      attributes: true
-    })
-
-    return () => {
-      query?.removeEventListener?.('change', read)
-      observer?.disconnect()
-    }
-  }, [enabled])
-
-  return disabled
-}
+export { animationsDisabled, useAnimationsDisabled }
 
 interface CyclingPlaceholderOptions {
   /** A new chat / another session restarts the rotation. */

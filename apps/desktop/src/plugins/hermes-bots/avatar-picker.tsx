@@ -33,16 +33,13 @@ import { useBots } from './i18n'
 
 const AgentOrb = typeof sdk !== 'undefined' && 'AgentOrb' in sdk ? sdk.AgentOrb : undefined
 const AgentOrbPicker = typeof sdk !== 'undefined' && 'AgentOrbPicker' in sdk ? sdk.AgentOrbPicker : undefined
-const defaultAvatarIndexFor =
-  typeof sdk !== 'undefined' && 'defaultAvatarIndexFor' in sdk ? sdk.defaultAvatarIndexFor : undefined
 const formatOrbShape = typeof sdk !== 'undefined' && 'formatOrbShape' in sdk ? sdk.formatOrbShape : undefined
 const parseOrbShape = typeof sdk !== 'undefined' && 'parseOrbShape' in sdk ? sdk.parseOrbShape : undefined
 const usePortalShell = typeof sdk !== 'undefined' && 'usePortalShell' in sdk ? sdk.usePortalShell : undefined
 
-/** The 256-artwork grid is a sprite sheet, not a fluid wall: its 8 columns fill
- *  the picker's width, so the picker is capped at the narrow dialog's width
- *  (~32px cells). A wider dialog (Advanced open) adds space around it instead
- *  of blowing each orb up. */
+/** The places fill the picker's width in 7 columns, so the picker is capped at the
+ *  narrow dialog's width (~40px cells). A wider dialog (Advanced open) adds space
+ *  around it instead of blowing each picture up. */
 const ORB_PICKER_MAX_WIDTH = '19rem'
 
 export interface AvatarEditorPreviewProps {
@@ -86,24 +83,13 @@ function AvatarStyleTab({
   const portal = usePortalShell?.() ?? false
 
   if (portal && AgentOrbPicker && formatOrbShape) {
-    const parsedOrb = parseOrbShape?.(shape) ?? null
-    const orbIndex = parsedOrb?.index ?? defaultAvatarIndexFor?.(pickerName) ?? 30
-    const orbInverted = parsedOrb?.inverted ?? false
-
     return (
       <div className="w-full" data-slot="bot-orb-picker-frame" style={{ maxWidth: ORB_PICKER_MAX_WIDTH }}>
         <AgentOrbPicker
-          color={color ?? avatarColor(null, pickerName)}
-          index={orbIndex}
-          inverted={orbInverted}
-          onColor={nextColor => onColor(nextColor)}
+          index={parseOrbShape?.(shape)?.index}
           onIndex={nextIndex => {
             onImage(null)
-            onShape(formatOrbShape(nextIndex, orbInverted))
-          }}
-          onInverted={nextInverted => {
-            onImage(null)
-            onShape(formatOrbShape(orbIndex, nextInverted))
+            onShape(formatOrbShape(nextIndex))
           }}
           profile={pickerName}
         />

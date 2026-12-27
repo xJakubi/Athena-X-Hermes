@@ -10,6 +10,7 @@ import {
   menuMotionClass,
   menuSurfaceClass
 } from '@/components/ui/menu'
+import { MenuOpenMark } from '@/components/ui/menu-open-mark'
 import { useWindowChromeCollisionPadding } from '@/components/ui/window-chrome-collision'
 import { layoutRect, layoutViewport, onBrowserZoomSettled } from '@/lib/browser-zoom'
 import { cn } from '@/lib/utils'
@@ -465,6 +466,7 @@ function useViewportHorizontalClamp(
 
 function DropdownMenuContent({
   avoidCollisions,
+  children,
   className,
   collisionPadding = 8,
   onFocusOutside,
@@ -540,7 +542,10 @@ function DropdownMenuContent({
             sticky={sticky}
             style={style}
             {...props}
-          />
+          >
+            <MenuOpenMark />
+            {children}
+          </DropdownMenuPrimitive.Content>
         </HoverSubmenusContext.Provider>
       </MenuPortalContainerContext.Provider>
     </DropdownMenuPrimitive.Portal>

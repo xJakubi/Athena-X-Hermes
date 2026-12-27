@@ -105,6 +105,15 @@ afterEach(() => {
   _resetMobileAppPaidPlanForTests()
 })
 
+it('wears the Studio bell in the rail', () => {
+  renderShell()
+
+  const icon = bell().querySelector('.portal-nav-row-icon')
+
+  expect(icon?.querySelector('svg.studio-icon .a-clapper')).toBeTruthy()
+  expect(icon?.querySelector('.codicon')).toBeNull()
+})
+
 describe('the routine result in the notifications tray', () => {
   it('announces a finished, non-silent run and opens that routine, run history included', () => {
     renderShell()

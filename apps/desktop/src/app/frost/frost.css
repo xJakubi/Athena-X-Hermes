@@ -1,0 +1,39 @@
+/* Frosted glass over a picture being made (frost-glass.tsx). It fades only after it has cleared. */
+.frost {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  pointer-events: none;
+  transition: opacity 0.4s ease;
+  animation: frost-in 0.5s ease-out;
+}
+
+.frost[data-over] {
+  opacity: 0;
+}
+
+.frost > canvas:not(.metal-surface) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: var(--studio-corner, 4px);
+}
+
+/* No WebGL: plain dark glass. */
+.frost > canvas[data-flat] {
+  background: #0b0b0d;
+}
+
+@keyframes frost-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .frost {
+    animation: none;
+    transition: none;
+  }
+}

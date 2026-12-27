@@ -15,7 +15,9 @@ import { recordIaAction } from '@/store/ia-metrics'
 import { $spentTipCount, $tipsEnabled, resetTips, setTipsEnabled } from '@/store/tips'
 import { $toursEnabled, setToursEnabled } from '@/store/tours'
 import { useTheme } from '@/themes/context'
+import { PORTAL_SKIN_NAME } from '@/themes/presets'
 
+import { CompanionSetting } from '../companion/companion-setting'
 import { ArtworkPicker } from '../discovery/make-it-yours'
 import { $artworkChoice, NO_ARTWORK, setArtworkShown } from '../redesign/artwork'
 
@@ -44,8 +46,8 @@ export function AppearanceOverview({ advanced, search }: AppearanceOverviewProps
   const { t, locale, isSavingLocale } = useI18n()
   const copy = appearanceOverviewCopy(locale)
   const pages = useSettingsPagesCopy()
-  const { defaultThemeName, setTheme, themeName } = useTheme()
-  const ownsArtwork = themeName === defaultThemeName
+  const { setTheme, themeName } = useTheme()
+  const ownsArtwork = themeName === PORTAL_SKIN_NAME
   const chatTextScale = useStore($chatTextScale)
   const composerAutopredict = useStore($composerAutopredict)
   const edgeHoverReveal = useStore($edgeHoverReveal)
@@ -103,11 +105,12 @@ export function AppearanceOverview({ advanced, search }: AppearanceOverviewProps
             <ColorModeRow />
             <AccentRow />
             <SidebarViewRow />
+            <CompanionSetting />
           </SettingsCard>
           <ArtworkPicker
             disabled={!ownsArtwork}
             disabledNote={copy.artworkDisabledNote}
-            onResetTheme={() => setTheme(defaultThemeName)}
+            onResetTheme={() => setTheme(PORTAL_SKIN_NAME)}
             resetThemeLabel={copy.switchToPortal}
           />
         </section>
@@ -179,7 +182,7 @@ export function AppearanceOverview({ advanced, search }: AppearanceOverviewProps
             <ToggleRow
               below={
                 !ownsArtwork && (
-                  <RowFootnoteAction onClick={() => setTheme(defaultThemeName)}>
+                  <RowFootnoteAction onClick={() => setTheme(PORTAL_SKIN_NAME)}>
                     {copy.switchToPortal}
                   </RowFootnoteAction>
                 )

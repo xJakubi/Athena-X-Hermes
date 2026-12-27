@@ -3,7 +3,11 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { MemoryRouter, useLocation } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { setPortalAgentAvatar } from '@/store/portal-agent-avatar'
+
 import { ChoiceSheet, ModelSheet, NameColorSheet } from './overview-sheets'
+
+const PHOTO = 'data:image/png;base64,iVBORw0KGgo='
 
 const persistAppearance = vi.hoisted(() => vi.fn())
 const modelOptions = vi.hoisted(() => ({
@@ -40,6 +44,7 @@ vi.mock('./use-config-field-save', () => ({
 
 afterEach(() => {
   cleanup()
+  setPortalAgentAvatar('default', { image: null })
   persistAppearance.mockReset()
 })
 
@@ -211,6 +216,7 @@ describe('model sheet', () => {
 
 describe('name and color sheet', () => {
   it('puts the swatch back and retries the failed appearance write', async () => {
+    setPortalAgentAvatar('default', { image: PHOTO })
     persistAppearance.mockRejectedValueOnce(new Error('gateway down')).mockResolvedValueOnce(undefined)
 
     render(
@@ -240,7 +246,7 @@ describe('name and color sheet', () => {
     expect(persistAppearance).toHaveBeenCalledTimes(2)
   })
 
-  it('keeps the 256-artwork avatar picker beside the name and colour', () => {
+  it('offers the places and a photo, and a colour only beside a photo: a place brings its own', () => {
     render(
       <NameColorSheet
         onClose={() => {}}
@@ -259,6 +265,9 @@ describe('name and color sheet', () => {
 
     expect(screen.getByRole('button', { name: 'Choose artwork' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Upload photo' })).toBeTruthy()
+    expect(window.document.querySelectorAll('.agent-sheet-swatch')).toHaveLength(0)
+
+    act(() => setPortalAgentAvatar('default', { image: PHOTO }))
     expect(window.document.querySelectorAll('.agent-sheet-swatch')).toHaveLength(8)
   })
 })

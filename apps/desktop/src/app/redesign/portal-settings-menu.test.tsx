@@ -33,6 +33,15 @@ describe('the rail Settings control', () => {
     expect(screen.queryByRole('menu')).toBeNull()
   })
 
+  it('wears the Studio settings icon', () => {
+    mount()
+
+    const icon = screen.getByRole('button', { name: 'Settings' }).querySelector('.portal-nav-row-icon')
+
+    expect(icon?.querySelector('svg.studio-icon .a-knob')).toBeTruthy()
+    expect(icon?.querySelector('.codicon')).toBeNull()
+  })
+
   it('opens the full-page Settings home from another page', () => {
     mount('/chat')
     fireEvent.click(screen.getByRole('button', { name: 'Settings' }))

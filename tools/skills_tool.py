@@ -375,9 +375,12 @@ def _is_skill_disabled(*names: str, platform: str | None = None) -> bool:
         if resolved_platform:
             platform_disabled = cfg_get(skills_cfg, "platform_disabled", resolved_platform)
         disabled = skills_cfg.get("disabled", [])
-        return any((platform_disabled is not None and n in platform_disabled) or n in disabled for n in names)
+        configured = {n for n in names
+                      if (platform_disabled is not None and n in platform_disabled) or n in disabled}
     except Exception:
-        return False
+        configured = set()
+    from agent.skill_utils import with_chat_skills
+    return not with_chat_skills(configured).isdisjoint(names)
 
 
 def skill_search_dirs() -> tuple[list[tuple[int, Path]], Path]:

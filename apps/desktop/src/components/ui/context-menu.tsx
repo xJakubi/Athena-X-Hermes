@@ -3,6 +3,7 @@ import * as React from 'react'
 
 import { Codicon } from '@/components/ui/codicon'
 import { usePopoverPortalContainer } from '@/components/ui/dialog-portal-context'
+import { MenuOpenMark } from '@/components/ui/menu-open-mark'
 import { useWindowChromeCollision } from '@/components/ui/window-chrome-collision'
 import { cn } from '@/lib/utils'
 
@@ -30,6 +31,7 @@ function ContextMenuGroup({ ...props }: React.ComponentProps<typeof ContextMenuP
 }
 
 function ContextMenuContent({
+  children,
   className,
   collisionPadding = 0,
   ref,
@@ -50,7 +52,10 @@ function ContextMenuContent({
         data-slot="context-menu-content"
         ref={chrome.ref}
         {...props}
-      />
+      >
+        <MenuOpenMark />
+        {children}
+      </ContextMenuPrimitive.Content>
     </ContextMenuPrimitive.Portal>
   )
 }

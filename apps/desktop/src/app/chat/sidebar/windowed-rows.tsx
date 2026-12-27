@@ -1,5 +1,13 @@
-import { elementScroll, observeElementOffset, useVirtualizer, type Virtualizer } from '@tanstack/react-virtual'
+import {
+  elementScroll,
+  measureElement,
+  observeElementOffset,
+  useVirtualizer,
+  type Virtualizer
+} from '@tanstack/react-virtual'
 import { createContext, type ReactNode, useContext, useLayoutEffect, useRef, useState } from 'react'
+
+import { heightToCome } from './live-windows/heights'
 
 /** Lists up to this many rows render every row; longer ones mount only what the sidebar shows. */
 export const WINDOW_ROWS_AT = 60
@@ -110,6 +118,7 @@ export function WindowedRows({
     getScrollElement: () => scroller,
     // jsdom and the first paint have no scroller yet; the real rect takes over on first observe.
     initialRect: { height: 800, width: 300 },
+    measureElement: measureSettled,
     observeElementOffset: observeScrollTop,
     overscan: OVERSCAN_ROWS,
     scrollMargin,
@@ -198,6 +207,23 @@ function scrollToIfMoved<T extends Element>(
   }
 
   elementScroll(offset, options, instance)
+}
+
+/** A row whose live windows are opening or folding counts with the height it will have: the list hears one number for
+ *  the whole movement instead of rendering on every frame of it. A size out of the cache already is that number. */
+function measureSettled(
+  element: Element,
+  entry: ResizeObserverEntry | undefined,
+  virtualizer: Virtualizer<HTMLElement, Element>
+) {
+  const fromCache =
+    !entry && virtualizer.itemSizeCache.has(virtualizer.options.getItemKey(virtualizer.indexFromElement(element)))
+
+  const coming = fromCache ? 0 : heightToCome(element)
+  const box = coming ? entry?.borderBoxSize?.[0] : undefined
+
+  // Rounded once, at the end: rounding the row's height of the moment would make the sum jump by a pixel.
+  return box ? Math.round(box.blockSize + coming) : measureElement(element, entry, virtualizer) + coming
 }
 
 /** One key getter per distinct key order: the virtualizer rebuilds every row's measurement when

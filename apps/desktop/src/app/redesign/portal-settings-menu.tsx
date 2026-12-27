@@ -1,12 +1,12 @@
 import { useStore } from '@nanostores/react'
 import { useLocation, useNavigate } from 'react-router'
 
-import { Codicon } from '@/components/ui/codicon'
 import { Tip } from '@/components/ui/tooltip'
 import { useI18n } from '@/i18n'
 import { $globalNavEffectiveWidth, globalNavProgress } from '@/store/global-nav'
 
 import { SETTINGS_ROUTE } from '../routes'
+import { StudioIcon } from '../studio/studio-icon'
 
 import { $widthClass } from './breakpoints'
 
@@ -45,7 +45,7 @@ export function PortalSettingsMenu({ active }: PortalSettingsMenuProps) {
       type="button"
     >
       <span aria-hidden className="portal-nav-row-icon">
-        <Codicon name="settings-gear" />
+        <StudioIcon name="settings" />
       </span>
       <span className="portal-nav-row-label">{t.commandCenter.settings}</span>
     </button>

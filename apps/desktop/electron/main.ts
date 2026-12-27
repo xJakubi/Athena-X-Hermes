@@ -1770,7 +1770,9 @@ Menu.setApplicationMenu(null)
 // need this, so gate it on Windows. (Fixes: desktop approval/turn notifications
 // never firing on Windows.)
 if (IS_WINDOWS) {
-  app.setAppUserModelId(IDENTITY_APP_NAME ? PRODUCT_IDENTITY.appId : 'com.nousresearch.hermes')
+  // Its own id, the one on the "Hermes Studio" shortcuts (dev/make-shortcut.ps1): the taskbar takes the name and
+  // icon from there. Under the standard id it showed Electron's.
+  app.setAppUserModelId(IDENTITY_APP_NAME ? PRODUCT_IDENTITY.appId : 'xJakubi.AthenaXHermes')
 }
 
 // Seed the native About panel with the best-known Hermes version. This is

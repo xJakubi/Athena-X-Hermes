@@ -74,7 +74,10 @@ export function collapseModelFamilies(
       continue
     }
 
-    if (model.toLowerCase().endsWith(CONTEXT_VARIANT_SUFFIX) && present.has(model.slice(0, -CONTEXT_VARIANT_SUFFIX.length))) {
+    if (
+      model.toLowerCase().endsWith(CONTEXT_VARIANT_SUFFIX) &&
+      present.has(model.slice(0, -CONTEXT_VARIANT_SUFFIX.length))
+    ) {
       // Represented by its base entry — the base attaches it as `contextId`.
       continue
     }
@@ -225,6 +228,35 @@ export function defaultVisibleKeys(providers: readonly ModelOptionProvider[]): S
   return keys
 }
 
+/** Anthropic lists every Claude it still serves. Until the user picks otherwise in Edit Models, show the newest
+ *  Fable, Opus, Sonnet and Haiku only, so a new release takes its predecessor's place by itself. An id that does
+ *  not read as tier and version stays, rather than disappear unnoticed. */
+export function newestPerTier(families: readonly ModelFamily[]): ModelFamily[] {
+  const newest = new Map<string, number>()
+
+  const read = (id: string) => {
+    const match =
+      /^claude-(?<tier>[a-z]+)-(?<major>\d{1,2})(?:-(?<minor>\d{1,2}))?(?:-\d{8})?$/.exec(id) ??
+      /^claude-(?<major>\d{1,2})(?:-(?<minor>\d{1,2}))?-(?<tier>[a-z]+)(?:-\d{8})?$/.exec(id)
+
+    return match?.groups && { tier: match.groups.tier, version: +match.groups.major * 100 + +(match.groups.minor ?? 0) }
+  }
+
+  for (const { id } of families) {
+    const model = read(id)
+
+    if (model) {
+      newest.set(model.tier, Math.max(model.version, newest.get(model.tier) ?? 0))
+    }
+  }
+
+  return families.filter(({ id }) => {
+    const model = read(id)
+
+    return !model || newest.get(model.tier) === model.version
+  })
+}
+
 /** Add a provider's curated default model keys to `target`. Prefers the
  *  backend's `featured_models` shortlist (one flagship per lab) for aggregator
  *  providers that would otherwise flood the default view with dozens of models;
@@ -242,7 +274,7 @@ function expandProviderDefaults(
 
   const defaults = featured.length
     ? families.filter(family => featured.includes(family.id))
-    : families.slice(0, DEFAULT_VISIBLE_PER_PROVIDER)
+    : (provider.slug === 'anthropic' ? newestPerTier(families) : families).slice(0, DEFAULT_VISIBLE_PER_PROVIDER)
 
   for (const family of defaults) {
     const key = modelVisibilityKey(provider.slug, family.id)

@@ -28,6 +28,7 @@ from session_rules.turns import (
 )
 from agent.lsp.deferred import forward_to_agent as forward_lsp_verdicts
 from agent.plugin_live_notes import pop_plugin_notices
+from agent.chat_skills import stage_chat_skills_note
 from agent.skills_index_delta import stage_skills_index_note
 from agent.stream_diag import turn_trace_mark
 from agent.prompt_refresh import refresh_warm_prompt
@@ -1106,7 +1107,7 @@ def _merge_gateway_notes(
     _turn_notes = "\n\n".join(
         part for part in (spoken_note, consume_gateway_turn_context_notes(agent), pop_plugin_notices(agent),
                           consume_surface_switch_note(agent),
-                          consume_skills_index_note(agent)) if part
+                          consume_skills_index_note(agent), _pop_turn_note(agent, "_chat_skills_note")) if part
     )
     if not _turn_notes:
         return plugin_user_context
@@ -1518,6 +1519,7 @@ def build_turn_context(
     # seen during restore, or retained it across a rotation that reset the flush history.
     stage_turn_reply_surface(agent, active_system_prompt, messages)
     stage_skills_index_note(agent, active_system_prompt, messages)
+    stage_chat_skills_note(agent, messages)
     from agent.voice_turn_route import voice_turn_note
     spoken_reply_note = voice_turn_note(agent)
     plugin_user_context = _merge_gateway_notes(

@@ -1,4 +1,6 @@
+import { claimDraftSkills } from '@/store/chat-skills'
 import { activeGatewayConnectionId, requestGatewayForAgent } from '@/store/gateway'
+import { notifyError } from '@/store/notifications'
 import {
   $activeGatewayProfile,
   $newChatProfile,
@@ -124,7 +126,16 @@ export async function createGatewaySession(
     }
   }
 
-  return create(params)
+  const created = await create(params)
+
+  // Before the caller sends the first message, so it already goes out with these skills.
+  await claimDraftSkills(created.session_id, changes =>
+    route
+      ? requestGatewayForAgent(route.connectionId, route.profile, 'session.skills.set', { ...changes })
+      : requestGateway('session.skills.set', { ...changes })
+  ).catch(error => notifyError(error, 'The skills you picked were not applied to this chat.'))
+
+  return created
 }
 
 // Snapshot the destination owner's saved composer pick before Send awaits

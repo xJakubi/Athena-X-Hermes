@@ -1,0 +1,13 @@
+.answer-rain {
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  width: 100%;
+  height: 16rem;
+  pointer-events: none;
+}
+
+/* The real letter waits unseen under the signs that stand in for it. */
+[data-rains]::highlight(answer-fresh) {
+  color: transparent;
+}

@@ -1,0 +1,622 @@
+/* The struck metal look (plates.ts draws it) and the console the chats are set in. Every rule asks for `data-plates`,
+   so a machine without WebGL keeps the plain controls. */
+
+/* ── Buttons ──────────────────────────────────────────────────────────────────────────────── */
+:root[data-shell='portal'][data-plates]:is([data-hermes-theme='studio'], [data-hermes-theme^='studio-accent-'])
+  :is(button, a)[data-size][data-variant]:is(
+    [data-variant='default'],
+    [data-variant='secondary'],
+    [data-variant='outline'],
+    [data-variant='destructive'],
+    [data-variant='destructiveOutline']
+  ) {
+  border: 0 solid transparent;
+  background: none;
+  border-image: var(--plate) 28 fill / 11px;
+  box-shadow: none;
+  text-shadow: 0 1px 0 rgb(0 0 0 / 0.7);
+  transition:
+    transform 0.16s ease-out,
+    opacity 0.16s;
+}
+
+:root[data-shell='portal'][data-plates]:is([data-hermes-theme='studio'], [data-hermes-theme^='studio-accent-'])
+  :is(button, a)[data-size][data-variant]:is([data-variant='secondary'], [data-variant='outline']):is(
+    :hover,
+    [aria-pressed='true'],
+    [data-state='open']
+  ) {
+  background: none;
+  border-image-source: var(--plate-lit);
+  box-shadow: none;
+}
+
+:root[data-shell='portal'][data-plates]:is([data-hermes-theme='studio'], [data-hermes-theme^='studio-accent-'])
+  :is(button, a)[data-size][data-variant][data-variant='default'] {
+  border-image-source: var(--plate-main);
+  color: #0a0b0f;
+  text-shadow: 0 1px 0 rgb(255 255 255 / 0.55);
+}
+
+:root[data-shell='portal'][data-plates]:is([data-hermes-theme='studio'], [data-hermes-theme^='studio-accent-'])
+  :is(button, a)[data-size][data-variant][data-variant='default']:hover {
+  background: none;
+  border-image-source: var(--plate-main-lit);
+}
+
+:root[data-shell='portal'][data-plates]:is([data-hermes-theme='studio'], [data-hermes-theme^='studio-accent-'])
+  :is(button, a)[data-size][data-variant]:is([data-variant='destructive'], [data-variant='destructiveOutline']) {
+  border-image-source: var(--plate-bad);
+  color: #ffb9b0;
+}
+
+:root[data-shell='portal'][data-plates]:is([data-hermes-theme='studio'], [data-hermes-theme^='studio-accent-'])
+  :is(button, a)[data-size][data-variant]:is([data-variant='destructive'], [data-variant='destructiveOutline']):hover {
+  background: none;
+  color: #ffe1dc;
+}
+
+/* Lone icons lie flat and become a stud under the pointer. */
+:root[data-shell='portal'][data-plates]:is([data-hermes-theme='studio'], [data-hermes-theme^='studio-accent-'])
+  :is(button, a)[data-size][data-variant][data-variant='ghost']:is([data-size^='icon']):not(
+    [data-size='icon-titlebar']
+  ):is(:hover, [data-state='open'], [aria-pressed='true']) {
+  background: var(--stud) center / 100% 100% no-repeat;
+}
+
+/* A light that crosses the plate once when the pointer arrives. */
+@layer base {
+  :root[data-shell='portal'][data-plates]:is([data-hermes-theme='studio'], [data-hermes-theme^='studio-accent-'])
+    :is(button, a)[data-size][data-variant]:is(
+      [data-variant='default'],
+      [data-variant='secondary'],
+      [data-variant='outline'],
+      [data-variant='destructive'],
+      [data-variant='destructiveOutline']
+    ) {
+    position: relative;
+  }
+}
+
+:root[data-shell='portal'][data-plates]:is([data-hermes-theme='studio'], [data-hermes-theme^='studio-accent-'])
+  :is(button, a)[data-size][data-variant]:is(
+    [data-variant='default'],
+    [data-variant='secondary'],
+    [data-variant='outline']
+  ):not(:disabled)::after {
+  position: absolute;
+  inset: 3px;
+  border-radius: 2px;
+  background: linear-gradient(105deg, transparent 42%, rgb(255 255 255 / 0.34) 50%, transparent 58%) 130% 0 / 260% 100%
+    no-repeat;
+  content: '';
+  pointer-events: none;
+}
+
+:root[data-shell='portal'][data-plates]:is([data-hermes-theme='studio'], [data-hermes-theme^='studio-accent-'])
+  :is(button, a)[data-size][data-variant]:is(
+    [data-variant='default'],
+    [data-variant='secondary'],
+    [data-variant='outline']
+  ):not(:disabled):hover::after {
+  background-position: -60% 0;
+  transition: background-position 0.7s ease-out;
+}
+
+/* ── Switches, sliders, choices ───────────────────────────────────────────────────────────── */
+.switch-block {
+  position: absolute;
+  inset: 0;
+  display: none;
+  pointer-events: none;
+}
+
+:root[data-shell='portal'][data-plates]:is([data-hermes-theme='studio'], [data-hermes-theme^='studio-accent-'])
+  [data-slot='switch'] {
+  border-color: transparent;
+  border-radius: var(--studio-corner);
+  background: none !important;
+  box-shadow: none;
+}
+
+:root[data-shell='portal'][data-plates]:is([data-hermes-theme='studio'], [data-hermes-theme^='studio-accent-'])
+  [data-slot='switch']
+  > .switch-block {
+  display: block;
+}
+
+:root[data-shell='portal'][data-plates]:is([data-hermes-theme='studio'], [data-hermes-theme^='studio-accent-'])
+  [data-slot='switch']
+  > [data-slot='switch-thumb'] {
+  opacity: 0;
+}
+
+:root[data-shell='portal'][data-plates]:is([data-hermes-theme='studio'], [data-hermes-theme^='studio-accent-'])
+  [data-slot='slider'] {
+  height: 1.375rem;
+  background: linear-gradient(#050506, #1b1c21) center / 100% 6px no-repeat;
+  border-radius: 2px;
+}
+
+:root[data-shell='portal'][data-plates]:is([data-hermes-theme='studio'], [data-hermes-theme^='studio-accent-'])
+  [data-slot='slider']::-webkit-slider-thumb {
+  width: 1.375rem;
+  height: 1.375rem;
+  appearance: none;
+  background: var(--stud) center / 100% no-repeat;
+}
+
+:root[data-shell='portal'][data-plates]:is([data-hermes-theme='studio'], [data-hermes-theme^='studio-accent-'])
+  [data-slot='slider']:is(:hover, :focus-visible)::-webkit-slider-thumb {
+  background-image: var(--stud-lit);
+}
+
+:root[data-shell='portal'][data-plates]:is([data-hermes-theme='studio'], [data-hermes-theme^='studio-accent-'])
+  [data-slot='segmented-control']
+  > button[aria-pressed='true'],
+:root[data-shell='portal'][data-plates]:is([data-hermes-theme='studio'], [data-hermes-theme^='studio-accent-'])
+  [data-slot='tabs-trigger'][data-state='active'] {
+  background: none;
+  border: 0 solid transparent;
+  border-image: var(--plate-main) 28 fill / 9px;
+  box-shadow: none;
+  color: #0a0b0f;
+}
+
+/* ── Menus: a flap of metal that swings down on its hinge ─────────────────────────────────── */
+:root[data-shell='portal'][data-plates]:is([data-hermes-theme='studio'], [data-hermes-theme^='studio-accent-'])
+  :is(
+    [data-slot='dropdown-menu-content'],
+    [data-slot='dropdown-menu-sub-content'],
+    [data-slot='context-menu-content'],
+    [data-slot='context-menu-sub-content'],
+    [data-slot='select-content'],
+    [data-slot='popover-content']:not([data-variant='accent'])
+  ) {
+  border: 0 solid transparent;
+  background: none;
+  border-image: var(--panel) 28 fill / 14px;
+  box-shadow: none;
+  filter: drop-shadow(0 18px 26px rgb(0 0 0 / 0.65));
+}
+
+:root[data-shell='portal'][data-plates]:is([data-hermes-theme='studio'], [data-hermes-theme^='studio-accent-'])
+  :is(
+    [data-slot='dropdown-menu-content'],
+    [data-slot='dropdown-menu-sub-content'],
+    [data-slot='context-menu-content'],
+    [data-slot='context-menu-sub-content'],
+    [data-slot='select-content'],
+    [data-slot='popover-content']:not([data-variant='accent'])
+  )[data-state='open'] {
+  --swing: rotateX(-84deg);
+  animation: hinge-open 0.44s cubic-bezier(0.2, 1.25, 0.35, 1) both;
+  transform-origin: 50% 0;
+}
+
+:root[data-shell='portal'][data-plates]:is([data-hermes-theme='studio'], [data-hermes-theme^='studio-accent-'])
+  :is(
+    [data-slot='dropdown-menu-content'],
+    [data-slot='dropdown-menu-sub-content'],
+    [data-slot='context-menu-content'],
+    [data-slot='context-menu-sub-content'],
+    [data-slot='select-content'],
+    [data-slot='popover-content']:not([data-variant='accent'])
+  )[data-state='open'][data-side='top'] {
+  --swing: rotateX(84deg);
+  transform-origin: 50% 100%;
+}
+
+:root[data-shell='portal'][data-plates]:is([data-hermes-theme='studio'], [data-hermes-theme^='studio-accent-'])
+  :is(
+    [data-slot='dropdown-menu-content'],
+    [data-slot='dropdown-menu-sub-content'],
+    [data-slot='context-menu-content'],
+    [data-slot='context-menu-sub-content'],
+    [data-slot='select-content'],
+    [data-slot='popover-content']:not([data-variant='accent'])
+  )[data-state='open'][data-side='right'] {
+  --swing: rotateY(84deg);
+  transform-origin: 0 50%;
+}
+
+:root[data-shell='portal'][data-plates]:is([data-hermes-theme='studio'], [data-hermes-theme^='studio-accent-'])
+  :is(
+    [data-slot='dropdown-menu-content'],
+    [data-slot='dropdown-menu-sub-content'],
+    [data-slot='context-menu-content'],
+    [data-slot='context-menu-sub-content'],
+    [data-slot='select-content'],
+    [data-slot='popover-content']:not([data-variant='accent'])
+  )[data-state='open'][data-side='left'] {
+  --swing: rotateY(-84deg);
+  transform-origin: 100% 50%;
+}
+
+:root[data-shell='portal'][data-plates]:is([data-hermes-theme='studio'], [data-hermes-theme^='studio-accent-'])
+  :is(
+    [data-slot='dropdown-menu-content'],
+    [data-slot='dropdown-menu-sub-content'],
+    [data-slot='context-menu-content'],
+    [data-slot='context-menu-sub-content'],
+    [data-slot='select-content'],
+    [data-slot='popover-content']:not([data-variant='accent'])
+  )[data-state='closed'] {
+  animation: hinge-close 0.16s ease-in both;
+  transform-origin: 50% 0;
+}
+
+/* The menu says it all: the hint of the button that opened it would lie on top of it. */
+:root[data-plates][data-menu-open] .tooltip-bubble {
+  visibility: hidden;
+}
+
+@keyframes hinge-open {
+  from {
+    border-image-source: var(--panel-lit);
+    opacity: 0;
+    transform: perspective(620px) var(--swing);
+  }
+
+  30% {
+    border-image-source: var(--panel-lit);
+    opacity: 1;
+  }
+
+  to {
+    transform: perspective(620px);
+  }
+}
+
+@keyframes hinge-close {
+  to {
+    opacity: 0;
+    transform: perspective(620px) rotateX(-60deg);
+  }
+}
+
+/* ── Notices ──────────────────────────────────────────────────────────────────────────────── */
+:root[data-shell='portal'][data-plates]:is([data-hermes-theme='studio'], [data-hermes-theme^='studio-accent-'])
+  .hermes-toast-region {
+  /* Clear of the window's own buttons, which are 3rem tall. */
+  top: 3.5rem;
+  bottom: auto;
+}
+
+:root[data-shell='portal'][data-plates]:is([data-hermes-theme='studio'], [data-hermes-theme^='studio-accent-'])
+  :is(.hermes-toast-surface, .hermes-toast-controls) {
+  border: 0 solid transparent;
+  background: none;
+  border-image: var(--panel) 28 fill / 14px;
+  box-shadow: none;
+  filter: drop-shadow(0 14px 22px rgb(0 0 0 / 0.6));
+}
+
+:root[data-shell='portal'][data-plates]:is([data-hermes-theme='studio'], [data-hermes-theme^='studio-accent-'])
+  .hermes-toast-region
+  .hermes-toast-surface {
+  animation: none;
+}
+
+:root[data-shell='portal'][data-plates]:is([data-hermes-theme='studio'], [data-hermes-theme^='studio-accent-'])
+  .notice-slab:is([data-kind='error'], [data-kind='warning']) {
+  border-image-source: var(--panel-lit);
+}
+
+.notice-slab {
+  position: relative;
+  cursor: grab;
+}
+
+.notice-slab:active {
+  cursor: grabbing;
+}
+
+.notice-slab-time {
+  position: absolute;
+  inset: auto 1rem 5px;
+  height: 1.5px;
+  animation: notice-time var(--time) linear forwards;
+  background: #6ea8ff;
+  border-radius: 1px;
+  box-shadow: 0 0 8px rgb(110 168 255 / 0.8);
+  transform-origin: 0 50%;
+}
+
+.notice-slab:hover .notice-slab-time {
+  animation-play-state: paused;
+}
+
+@keyframes notice-time {
+  to {
+    transform: scaleX(0);
+  }
+}
+
+/* ── The window's slit ────────────────────────────────────────────────────────────────────── */
+.window-slit {
+  position: fixed;
+  z-index: 2147483646;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.window-slit > i {
+  --away: -101%;
+  position: absolute;
+  inset: 0 0 50%;
+  animation: slit-part 0.76s cubic-bezier(0.6, 0, 0.2, 1) both;
+  background: var(--ui-chat-surface-background, #060607);
+}
+
+.window-slit > i + i {
+  --away: 101%;
+  inset: 50% 0 0;
+}
+
+.window-slit > i::after {
+  position: absolute;
+  inset: auto 0 0;
+  height: 2.5px;
+  animation: slit-line 0.76s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  background: linear-gradient(90deg, transparent, #cfd8ea 12%, #fff 50%, #cfd8ea 88%, transparent);
+  box-shadow:
+    0 0 14px 2px rgb(110 168 255 / 0.85),
+    0 0 60px 6px rgb(110 168 255 / 0.4);
+  content: '';
+}
+
+.window-slit > i + i::after {
+  inset: 0 0 auto;
+}
+
+.window-slit[data-slit='closing'] > i {
+  animation: slit-shut 0.42s cubic-bezier(0.5, 0, 0.3, 1) both;
+}
+
+.window-slit[data-slit='closing'] > i::after {
+  animation: slit-out 0.42s ease-in both;
+}
+
+@keyframes slit-part {
+  0%,
+  34% {
+    transform: none;
+  }
+
+  to {
+    transform: translateY(var(--away));
+  }
+}
+
+@keyframes slit-line {
+  from {
+    transform: scaleX(0);
+  }
+
+  36%,
+  to {
+    transform: none;
+  }
+}
+
+@keyframes slit-shut {
+  from {
+    transform: translateY(var(--away));
+  }
+
+  58%,
+  to {
+    transform: none;
+  }
+}
+
+@keyframes slit-out {
+  0%,
+  58% {
+    transform: none;
+  }
+
+  to {
+    transform: scaleX(0);
+  }
+}
+
+/* ── Pages that unlock ────────────────────────────────────────────────────────────────────── */
+:is([data-page-surface], .profile-page, .usage-page)::highlight(page-fresh) {
+  color: transparent;
+}
+
+.page-unlock {
+  position: fixed;
+  z-index: 2147483000;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+}
+
+/* ── Chats as a console ───────────────────────────────────────────────────────────────────── */
+:root[data-shell='portal'][data-plates]:is([data-hermes-theme='studio'], [data-hermes-theme^='studio-accent-'])
+  [data-chat-surface]
+  [data-slot='aui_thread-content'] {
+  --conversation-text-base-size: 0.8125rem;
+  font-family: var(--portal-font-mono);
+  letter-spacing: -0.012em;
+}
+
+:root[data-shell='portal'][data-plates]:is([data-hermes-theme='studio'], [data-hermes-theme^='studio-accent-'])
+  [data-chat-surface]
+  [data-slot='aui_thread-content']
+  .aui-md
+  :is(h1, h2, h3, h4) {
+  font-family: var(--portal-font-mono);
+  letter-spacing: -0.03em;
+}
+
+:root[data-shell='portal'][data-plates]:is([data-hermes-theme='studio'], [data-hermes-theme^='studio-accent-'])
+  [data-chat-surface]
+  [data-slot='aui_user-bubble-actions'] {
+  width: 100%;
+  max-width: 100%;
+  align-self: stretch;
+}
+
+:root[data-shell='portal'][data-plates]:is([data-hermes-theme='studio'], [data-hermes-theme^='studio-accent-'])
+  [data-chat-surface]
+  .composer-human-message {
+  padding-inline: 0 2rem;
+  border-color: transparent;
+  background: none;
+  box-shadow: none;
+}
+
+:root[data-shell='portal'][data-plates]:is([data-hermes-theme='studio'], [data-hermes-theme^='studio-accent-'])
+  [data-chat-surface]
+  .composer-human-message
+  [data-slot='aui_user-message-text'] {
+  display: grid;
+  color: #fff;
+  column-gap: 1ch;
+  font-weight: 500;
+  grid-template-columns: auto minmax(0, 1fr);
+}
+
+:root[data-shell='portal'][data-plates]:is([data-hermes-theme='studio'], [data-hermes-theme^='studio-accent-'])
+  [data-chat-surface]
+  .composer-human-message
+  [data-slot='aui_user-message-text']::before {
+  color: var(--portal-text-brand);
+  content: var(--console-prompt, '›');
+  grid-column: 1;
+}
+
+:root[data-shell='portal'][data-plates]:is([data-hermes-theme='studio'], [data-hermes-theme^='studio-accent-'])
+  [data-chat-surface]
+  .composer-human-message
+  [data-slot='aui_user-message-text']
+  > * {
+  grid-column: 2;
+}
+
+:root[data-shell='portal'][data-plates]:is([data-hermes-theme='studio'], [data-hermes-theme^='studio-accent-'])
+  [data-chat-surface]
+  [data-slot='aui_user-bubble-tail'] {
+  inset: auto 0 0 auto;
+}
+
+/* ── Steps, dealt like cards ──────────────────────────────────────────────────────────────── */
+:root[data-shell='portal'][data-plates]:is([data-hermes-theme='studio'], [data-hermes-theme^='studio-accent-'])
+  [data-chat-surface]
+  [data-tool-steps] {
+  gap: 0.25rem;
+}
+
+:root[data-shell='portal'][data-plates]:is([data-hermes-theme='studio'], [data-hermes-theme^='studio-accent-'])
+  [data-chat-surface]
+  [data-tool-steps]
+  > [data-tool-row] {
+  padding: 0.5rem 0.875rem;
+  border: 0 solid transparent;
+  border-image: var(--panel) 28 fill / 14px;
+  transform-origin: 50% 0;
+  transition:
+    scale 0.4s var(--studio-spring),
+    max-height 0.35s ease-out,
+    padding 0.35s ease-out,
+    opacity 0.3s;
+}
+
+:root[data-shell='portal'][data-plates]:is([data-hermes-theme='studio'], [data-hermes-theme^='studio-accent-'])
+  [data-chat-surface]
+  [data-tool-live]
+  [data-tool-steps]
+  > [data-tool-row] {
+  animation: deck-deal 0.62s var(--studio-spring) both;
+}
+
+:root[data-shell='portal'][data-plates]:is([data-hermes-theme='studio'], [data-hermes-theme^='studio-accent-'])
+  [data-chat-surface]
+  [data-tool-live]
+  [data-tool-steps]
+  > [data-tool-row]:last-child {
+  border-image-source: var(--panel-lit);
+}
+
+:root[data-shell='portal'][data-plates]:is([data-hermes-theme='studio'], [data-hermes-theme^='studio-accent-'])
+  [data-chat-surface]
+  [data-tool-live]
+  [data-tool-steps]:not(:hover)
+  > [data-tool-row]:nth-last-child(n + 2) {
+  scale: 0.975;
+}
+
+:root[data-shell='portal'][data-plates]:is([data-hermes-theme='studio'], [data-hermes-theme^='studio-accent-'])
+  [data-chat-surface]
+  [data-tool-live]
+  [data-tool-steps]:not(:hover)
+  > [data-tool-row]:nth-last-child(n + 3) {
+  opacity: 0.8;
+  scale: 0.95;
+}
+
+:root[data-shell='portal'][data-plates]:is([data-hermes-theme='studio'], [data-hermes-theme^='studio-accent-'])
+  [data-chat-surface]
+  [data-tool-live]
+  [data-tool-steps]:not(:hover)
+  > [data-tool-row]:nth-last-child(n + 4) {
+  opacity: 0.6;
+  scale: 0.925;
+}
+
+/* Older ones are the edge of the deck; the pointer spreads it again. */
+:root[data-shell='portal'][data-plates]:is([data-hermes-theme='studio'], [data-hermes-theme^='studio-accent-'])
+  [data-chat-surface]
+  [data-tool-live]
+  [data-tool-steps]:not(:hover)
+  > [data-tool-row]:nth-last-child(n + 5):not([data-tool-open]) {
+  max-height: 0.5rem;
+  padding-block: 0;
+  scale: 0.9;
+}
+
+:root[data-shell='portal'][data-plates]:is([data-hermes-theme='studio'], [data-hermes-theme^='studio-accent-'])
+  [data-chat-surface]
+  [data-tool-live]
+  [data-tool-steps]:not(:hover)
+  > [data-tool-row]:nth-last-child(n + 9):not([data-tool-open]) {
+  display: none;
+}
+
+@keyframes deck-deal {
+  from {
+    opacity: 0;
+    transform: perspective(700px) translateY(2.75rem) rotateX(-38deg);
+  }
+
+  30% {
+    opacity: 1;
+  }
+
+  to {
+    transform: perspective(700px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .notice-slab-time,
+  :root[data-shell='portal'][data-plates]:is([data-hermes-theme='studio'], [data-hermes-theme^='studio-accent-'])
+    :is(
+      [data-slot='dropdown-menu-content'],
+      [data-slot='dropdown-menu-sub-content'],
+      [data-slot='context-menu-content'],
+      [data-slot='context-menu-sub-content'],
+      [data-slot='select-content'],
+      [data-slot='popover-content']:not([data-variant='accent'])
+    ),
+  :root[data-shell='portal'][data-plates]:is([data-hermes-theme='studio'], [data-hermes-theme^='studio-accent-'])
+    [data-tool-row] {
+    animation: none !important;
+  }
+}

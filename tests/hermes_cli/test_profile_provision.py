@@ -4,6 +4,7 @@ from pathlib import Path
 
 import pytest
 
+import hermes_yaml as yaml
 from hermes_cli import profile_provision, profiles
 from hermes_cli.profile_provision import ProfileCreateRequest, provision_profile
 
@@ -57,6 +58,16 @@ def test_no_credentials_copies_nothing_from_the_launch_profile(launch):
     assert not (result.path / "auth.json").exists()
     # No auth.json of its own: it still reads the root's logins, and says so.
     assert result.mirrored == {"env": False, "auth": "shared", "model_inherited": False, "voice": False}
+
+
+@pytest.mark.parametrize("everywhere", [True, False])
+def test_a_new_agent_gets_the_image_connection_once_it_is_for_every_agent(launch, everywhere):
+    config = launch / "config.yaml"
+    section = {"provider": "azure-foundry", "everywhere": everywhere, "azure-foundry": {"model": "flare"}}
+    config.write_text(config.read_text() + yaml.safe_dump({"image_gen": section}))
+    result = provision_profile(ProfileCreateRequest(name="work"))
+    made = yaml.safe_load((result.path / "config.yaml").read_text(encoding="utf-8"))
+    assert made.get("image_gen") == (section if everywhere else None)
 
 
 def test_clone_all_brings_its_own_auth_so_it_is_not_reported_shared(launch):

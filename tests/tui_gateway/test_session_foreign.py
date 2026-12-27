@@ -7,6 +7,10 @@ from pathlib import Path
 import pytest
 
 
+def rpc_subchats(server, sid):
+    return server._methods["session.subchats"](1, {"session_id": sid})["result"]["subchats"]
+
+
 def test_foreign_rpc_preview_import_and_profile_isolation(tmp_path, monkeypatch):
     from persistence_assembly import open_persistence, profile_scope
     from tests.fixtures.storage_read import session_row, transcript_rows
@@ -46,7 +50,9 @@ def test_foreign_rpc_preview_import_and_profile_isolation(tmp_path, monkeypatch)
         assert results[0]["session_id"] == results[1]["session_id"]
         sid = results[0]["session_id"]
         stored = session_row(db, sid)
-        assert json.loads(stored["origin_json"])["imported_from"]["foreign_session_id"] == "foreign-one"
+        assert sid == "claude-session" and stored["source"] == "claude-code"
+        assert rpc("list")["sessions"][0]["imported"] == sid
+        assert rpc_subchats(server, sid) == []
         history = transcript_rows(db, sid)
         assert [message["role"] for message in history] == ["user", "assistant", "user"]
         assert len(history) == preview["total"] == stored["message_count"]
@@ -56,7 +62,7 @@ def test_foreign_rpc_preview_import_and_profile_isolation(tmp_path, monkeypatch)
         with open_persistence(profile_scope(home=tmp_path / "other")) as other:
             monkeypatch.setattr(server, "_get_db", lambda: other)
             assert rpc("preview", id=handle)["already_imported"] is None
-            assert rpc("import", id=handle)["session_id"] != sid
+            assert rpc("import", id=handle)["already_imported"] is False
     finally:
         db.close()
 

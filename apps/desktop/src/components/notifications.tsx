@@ -2,6 +2,8 @@ import { useStore } from '@nanostores/react'
 import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 
+import { NoticeSlabs, SLABS_SHOWN } from '@/app/mercury/notice-slabs'
+import { metalLook } from '@/app/mercury/plates'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { CardStack, type CardStackAction } from '@/components/ui/card-stack'
@@ -185,7 +187,9 @@ function BottomRightStack({
   notifications: AppNotification[]
 }) {
   const [expanded, setExpanded] = useState(false)
-  const older = notifications.slice(1)
+  // Slabs lie beside each other, so only what is past the last of them is "more".
+  const slabs = anchored && metalLook()
+  const older = notifications.slice(slabs ? SLABS_SHOWN : 1)
 
   useEffect(() => {
     if (!older.length) {
@@ -199,11 +203,17 @@ function BottomRightStack({
       className={cn(
         REGION_BASE,
         anchored ? 'hermes-toast-region' : 'right-4 bottom-4',
-        'w-[min(24rem,calc(100%-2rem))] flex-col-reverse p-1',
+        'w-[min(24rem,calc(100%-2rem))] p-1',
+        slabs ? 'flex-col' : 'flex-col-reverse',
         expanded && 'max-h-[70vh] overflow-y-auto overscroll-contain'
       )}
       role="region"
     >
+      {slabs && (
+        <NoticeSlabs notifications={expanded ? notifications : notifications.slice(0, SLABS_SHOWN)} onDismiss={userDismiss}>
+          {(notification, action) => <NotificationItem notification={notification} stack={action} />}
+        </NoticeSlabs>
+      )}
       {older.length > 0 && (
         <div className="hermes-toast-controls pointer-events-auto flex items-center justify-between px-2 text-xs">
           <Button onClick={() => setExpanded(value => !value)} size="xs" variant="text">
@@ -218,7 +228,7 @@ function BottomRightStack({
           </Button>
         </div>
       )}
-      <NotificationDeck expanded={expanded} notifications={notifications} />
+      {!slabs && <NotificationDeck expanded={expanded} notifications={notifications} />}
     </div>,
     document.body
   )

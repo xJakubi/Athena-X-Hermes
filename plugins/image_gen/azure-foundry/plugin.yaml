@@ -1,0 +1,7 @@
+name: azure-foundry
+version: 1.0.0
+description: "Azure AI Foundry image generation backend (gpt-image deployments such as gpt-image-2.6-flare). Saves generated images to $HERMES_HOME/cache/generated/images/."
+author: NousResearch
+kind: backend
+requires_env:
+  - AZURE_FOUNDRY_IMAGE_API_KEY

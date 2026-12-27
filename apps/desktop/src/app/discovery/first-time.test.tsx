@@ -347,10 +347,19 @@ describe('the first-time splash in the shell', () => {
     expect($portalAccent.get()).toBe('cyan')
 
     const mode = screen.getByRole('group', { name: en.settings.appearance.colorMode })
-    // A new install has never picked: Auto (follow the OS) is the pick on screen.
+    // A new install has never picked: Dark is the pick on screen, with Auto and Light on offer.
     expect(
-      (within(mode).getByRole('radio', { name: en.settings.modeOptions.system.label }) as HTMLInputElement).checked
-    ).toBe(true)
+      within(mode)
+        .getAllByRole('radio')
+        .map(radio => [(radio as HTMLInputElement).value, (radio as HTMLInputElement).checked])
+    ).toEqual([
+      ['system', false],
+      ['light', false],
+      ['dark', true]
+    ])
+    expect(window.document.documentElement.classList.contains('dark')).toBe(true)
+    fireEvent.click(within(mode).getByRole('radio', { name: en.settings.modeOptions.light.label }))
+    expect(window.document.documentElement.classList.contains('dark')).toBe(false)
     fireEvent.click(within(mode).getByRole('radio', { name: en.settings.modeOptions.dark.label }))
     expect(window.document.documentElement.classList.contains('dark')).toBe(true)
 
@@ -358,6 +367,9 @@ describe('the first-time splash in the shell', () => {
     fireEvent.click(within(spacing).getByRole('radio', { name: 'Compact' }))
     expect(window.localStorage.getItem('hermes.desktop.portalDensity.v1')).toBe('compact')
     fireEvent.click(within(spacing).getByRole('radio', { name: 'Comfortable' }))
+
+    // The launch artworks belong to the Portal skin; Studio, the default, brings its own.
+    fireEvent.click(screen.getByRole('button', { name: /Portal/ }))
 
     const artworks = screen.getByRole('group', { name: copy.splash.theme.artwork.title })
     expect(within(artworks).getAllByRole('radio')).toHaveLength(11)

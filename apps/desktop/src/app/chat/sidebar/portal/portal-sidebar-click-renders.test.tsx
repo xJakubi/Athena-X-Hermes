@@ -23,7 +23,6 @@ import { recordSessionEventScope } from '@/store/session-states'
 import { stubMenuDomApis } from '@/test/jsdom'
 
 import type * as RowIndicator from './portal-row-indicator'
-import type * as SidebarMotion from './portal-sidebar-motion'
 
 // Hooks every chat row and every agent card call once per render: counting them counts renders,
 // whatever the compiler memoizes around them.
@@ -42,18 +41,13 @@ vi.mock('./portal-row-indicator', async importOriginal => {
   }
 })
 
-vi.mock('./portal-sidebar-motion', async importOriginal => {
-  const actual = await importOriginal<typeof SidebarMotion>()
+vi.mock('./agent-edge', () => ({
+  AgentEdge: () => {
+    renders.cards += 1
 
-  return {
-    ...actual,
-    useAgentOutline: (...args: Parameters<typeof actual.useAgentOutline>) => {
-      renders.cards += 1
-
-      return actual.useAgentOutline(...args)
-    }
+    return null
   }
-})
+}))
 
 vi.mock('@/store/projects', async importOriginal => ({
   ...(await importOriginal<Record<string, unknown>>()),

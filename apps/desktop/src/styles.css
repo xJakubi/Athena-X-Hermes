@@ -1510,11 +1510,15 @@
    hit-tests window-drag regions before the page sees the click, so a press on
    a drag strip (the empty part of a tab bar, the titlebar band) moved the
    window and never reached the layer's outside-click dismiss: the menu stayed
-   open. Nothing drags the window while such a layer is up. */
-body[data-scroll-locked] *,
-body[data-scroll-locked] *::before,
-body[data-scroll-locked] *::after {
-  -webkit-app-region: no-drag !important;
+   open. Nothing drags the window while such a layer is up. One box over
+   everything says so: regions are taken in page order, so the last one wins,
+   and a rule for each element would restyle the whole page with every menu. */
+body[data-scroll-locked]::after {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  content: '';
+  -webkit-app-region: no-drag;
 }
 
 /* Button variant styling lives entirely in the cva in components/ui/button.tsx
@@ -2226,6 +2230,8 @@ body.guest-pointer-lock :is(webview, iframe) {
   transition: translate 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
+/* The word has a class of its own: ending in `> *` here would restyle everything below any element whose aria-hidden
+   changes, and a menu that opens sets that on the rest of the page. */
 .fit-text > [aria-hidden] {
   visibility: hidden;
 }
@@ -2238,7 +2244,7 @@ body.guest-pointer-lock :is(webview, iframe) {
   --fit-available-space: var(--fit-captured-length);
 }
 
-.fit-text > :not([aria-hidden]) > * {
+.fit-text > :not([aria-hidden]) > .fit-text-word {
   --fit-support-sentinel: inherit;
   --fit-captured-length: 100cqi;
   --fit-ratio: tan(atan2(var(--fit-available-space), var(--fit-available-space) - var(--fit-captured-length)));
@@ -2253,7 +2259,7 @@ body.guest-pointer-lock :is(webview, iframe) {
 }
 
 @container (inline-size > 0) {
-  .fit-text > :not([aria-hidden]) > * {
+  .fit-text > :not([aria-hidden]) > .fit-text-word {
     white-space: nowrap;
   }
 }

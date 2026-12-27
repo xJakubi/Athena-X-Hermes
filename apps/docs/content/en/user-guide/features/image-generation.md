@@ -268,6 +268,45 @@ named endpoint's `api_key`/`key_env` → `OPENAI_API_KEY`; an explicit `base_url
 or `key_env` next to `provider` therefore overrides that part of the endpoint. A
 name that matches no `providers:` entry is logged as a warning and ignored.
 
+## Azure AI Foundry
+
+The **Azure AI Foundry** provider generates and edits images with a gpt-image deployment in your own
+Azure resource, such as `gpt-image-2.6-flare`. Pick it in `hermes tools` → Image Generation, or set:
+
+```bash
+hermes config set image_gen.provider azure-foundry
+hermes config set image_gen.azure-foundry.base_url https://my-resource.openai.azure.com
+hermes config set AZURE_FOUNDRY_IMAGE_API_KEY <your-key>
+```
+
+```yaml
+image_gen:
+  provider: azure-foundry
+  azure-foundry:
+    base_url: https://my-resource.openai.azure.com  # → the chat azure-foundry endpoint
+    deployments: [gpt-image-2.6-flare, my-second-deployment]
+    model: gpt-image-2.6-flare                      # the default deployment
+```
+
+`base_url` takes any address the Azure portal shows for the resource. Without it, the endpoint of the chat
+`azure-foundry` provider is used, and without `AZURE_FOUNDRY_IMAGE_API_KEY` its `AZURE_FOUNDRY_API_KEY`.
+Keyless Microsoft Entra ID sign-in is not supported for images. A `model` that is not in `deployments` is
+added to them; with neither set, the deployment is `gpt-image-2.6-flare`.
+
+The agent can set `size`, `quality`, `background` and `output_format` per image:
+
+| Option | Accepted by `gpt-image-2.6-flare` |
+|---|---|
+| Size | `auto`, or `WIDTHxHEIGHT`: both multiples of 16, at most 3840 per edge and 3:1, 655,360 to 8,294,400 pixels in total |
+| Quality | `low`, `medium`, `high`, `xhigh`, `max`, `auto` |
+| Background | `transparent` (png only), `opaque`, `auto` |
+| Output format | `png`, `jpeg` |
+| Source images | up to 16 PNG, JPEG or WebP files |
+
+Requests are checked against these limits before they are sent, so a wrong value costs nothing. Usage is
+billed by Azure per token; `max` quality used about eight times the output tokens of `low` for one
+1024x1024 image. A deployment also has its own rate limit, often a few requests per minute.
+
 ## Usage
 
 The agent-facing schema is intentionally minimal — the model picks up whatever you've configured:
@@ -310,6 +349,7 @@ Two inputs drive the edit:
 |---|---|---|---|
 | **FAL.ai** (edit-capable models below) | ✓ | up to 16 (per model) | routes to the model's `/edit` endpoint; on the Nous Tool Gateway (paid plans) local files are uploaded to FAL's CDN at full size (see the note below), otherwise they are embedded in the request and downscaled to fit 3.5 MB in total |
 | **OpenAI** (GPT Image 2 / 2.5 Flare / Sunburst) | ✓ | up to 16 | `images.edit()` |
+| **Azure AI Foundry** (gpt-image deployments) | ✓ | up to 16 | `/openai/v1/images/edits` |
 | **xAI** (Grok Imagine) | ✓ | 1 | `/v1/images/edits` (`grok-imagine-image-quality`) |
 | **Krea** (`Krea 3`) | ✓ | up to 4 | instruction-following edit of the pictures given (`image_urls`); local files are embedded in the request, up to 3 MB in total |
 | **Krea** (`Krea 2`) | ✓ | up to 10 | reference-guided generation (`image_style_references`); local files are embedded in the request, up to 3 MB in total |

@@ -74,7 +74,9 @@ _CONVERSATION_MODEL_CONFIG_KEYS = ("onboarding_run", "prompt_refresh_epoch", "_c
                                    "cron_inbox", "cron_inbox_continued",
                                    # The checkouts the conversation's lanes worked in (agent/session_worktrees.py):
                                    # without it a rotation empties the composer's branch list.
-                                   "_worktrees")
+                                   "_worktrees",
+                                   # The chat's own skill choices (agent/chat_skills.py).
+                                   "chat_skills")
 
 
 def _walk_compression_chain(session_id: str, step) -> list[str]:

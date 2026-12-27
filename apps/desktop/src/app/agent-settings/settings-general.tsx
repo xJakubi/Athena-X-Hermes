@@ -21,12 +21,13 @@ import { CopyButton } from '@/components/ui/copy-button'
 import { ErrorState } from '@/components/ui/error-state'
 import { PathText } from '@/components/ui/path-text'
 import { Switch } from '@/components/ui/switch'
+import { useAgentLook } from '@/components/ui/use-agent-look'
 import { getProfileSoul, updateProfileSoul } from '@/hermes'
 import { useI18n } from '@/i18n'
+import { placeIndex } from '@/lib/agent-places'
 import { PORTAL_AGENT_MASKS } from '@/lib/portal-profile-color'
 import { PROFILE_SWATCHES, resolveProfileColor } from '@/lib/profile-color'
 import { notifyError } from '@/store/notifications'
-import { $portalAgentAvatars, $portalAgentPhotos, resolvePortalAgentAvatar } from '@/store/portal-agent-avatar'
 import {
   persistPortalAgentAppearance,
   type PortalAgentAppearancePatch,
@@ -87,6 +88,7 @@ export function AgentGeneralSettings({
   const profiles = useQuery(agentProfilesQuery(owner))
   const profile = profiles.data?.profiles.find(item => item.name === owner.profile)
   const defaultAgent = useDefaultAgent(owner, profile)
+  const photo = useAgentLook(owner.profile, owner.connectionId).image !== null
 
   if (profiles.isPending) {
     return <PageLoader />
@@ -134,17 +136,20 @@ export function AgentGeneralSettings({
           description={g.nameDescription}
           title={t.profiles.nameLabel}
         />
-        <ListRow
-          action={
-            redesign ? (
-              <PortalColorSwatches label={g.colorSwatch} owner={owner} />
-            ) : (
-              <AgentColorSwatches label={g.colorSwatch} profile={owner.profile} />
-            )
-          }
-          description={g.colorDescription}
-          title={g.color}
-        />
+        {/* A place brings its own colour; only a photo needs one picked. */}
+        {redesign && !photo ? null : (
+          <ListRow
+            action={
+              redesign ? (
+                <PortalColorSwatches label={g.colorSwatch} owner={owner} />
+              ) : (
+                <AgentColorSwatches label={g.colorSwatch} profile={owner.profile} />
+              )
+            }
+            description={g.colorDescription}
+            title={g.color}
+          />
+        )}
         {redesign ? <PortalAvatarRow label={g.colorSwatch} owner={owner} /> : null}
       </AgentSettingsGroup>
       {profile.path && (
@@ -395,9 +400,8 @@ function normalizeAvatarPhoto(file: File, edge = 256): Promise<string> {
 /** Figma's eight cyanotype theme color masks (17032:1351) with HADESK-233 light-mode contrast. */
 function PortalColorSwatches({ owner, label }: PortalAppearanceProps) {
   const { connectionId, profile } = owner
-  const storedAvatars = useStore($portalAgentAvatars)
-  const colors = useStore($profileColors)
-  const current = resolvePortalAgentAvatar(profile, storedAvatars, colors, undefined, connectionId).mask.id
+  const current = useAgentLook(profile, connectionId).mask.id
+
   return (
     <div aria-label={label} className="agent-color-swatches" data-variant="portal" role="group">
       {PORTAL_AGENT_MASKS.map(mask => (
@@ -419,13 +423,10 @@ function PortalColorSwatches({ owner, label }: PortalAppearanceProps) {
 export function PortalAvatarRow({ owner, label }: PortalAppearanceProps) {
   const { t } = useI18n()
   const { connectionId, profile } = owner
-  const storedAvatars = useStore($portalAgentAvatars)
-  useStore($portalAgentPhotos)
-  const colors = useStore($profileColors)
   const [picker, setPicker] = useState<'artwork' | 'pet' | null>(null)
   const [uploading, setUploading] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
-  const resolved = resolvePortalAgentAvatar(profile, storedAvatars, colors, undefined, connectionId)
+  const resolved = useAgentLook(profile, connectionId)
   useEffect(() => {
     void syncProfileAvatarFromGateway({ connectionId, profile })
   }, [connectionId, profile])
@@ -510,19 +511,15 @@ export function PortalAvatarRow({ owner, label }: PortalAppearanceProps) {
             />
           </div>
         }
-        description="Pick one of 256 cyanotype artworks and mask mode for this agent."
+        description="The place that stands for this agent everywhere. It also colours the edge of its card."
         title="Artwork"
       />
       {picker === 'artwork' ? (
         <div className="agent-avatar-picker-panel">
           <AgentOrbPicker
-            color={resolved.mask.hue}
-            colorLabel={label}
-            index={resolved.index}
-            inverted={resolved.inverted}
-            onColor={hue => void applyAppearance({ color: hue })}
-            onIndex={index => void applyAppearance({ image: null, index, inverted: resolved.inverted })}
-            onInverted={inverted => void applyAppearance({ image: null, index: resolved.index, inverted })}
+            artworkLabel={label}
+            index={placeIndex(resolved.place.id)}
+            onIndex={index => void applyAppearance({ image: null, index })}
           />
         </div>
       ) : null}

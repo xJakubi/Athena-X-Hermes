@@ -14,6 +14,7 @@ import threading
 import uuid
 from typing import Any, Dict, Optional
 
+from agent.image_gen_history import record_generation
 from terminal_backends.terminal_scope import terminal_env
 
 # Imported lazily by _load_fal_client() (~64 ms on every CLI cold start); a test-monkeypatched
@@ -675,6 +676,8 @@ def _dispatch_to_plugin_provider(
         _add_provider_kwargs(kwargs, image_url, reference_image_urls, upscale,
                              model=_read_configured_image_model(), controls=_declared_controls(provider, controls))
         result = provider.generate(**kwargs)
+        if isinstance(result, dict) and result.get("success"):
+            record_generation(result)
     except Exception as exc:
         # A TypeError from generate() predating image_url support (third-party plugin not yet
         # updated): text-to-image keeps working; surface a clear note when an edit was requested.
@@ -903,7 +906,7 @@ _IMAGE_URL_PARAM = {
     ),
 }
 
-# Creative-control vocabulary (Krea 2 and Krea 3 today); a provider advertises the names it honors
+# Creative-control vocabulary (Krea 2, Krea 3 and Azure AI Foundry today); a provider advertises the names it honors
 # via ``capabilities()["creative_controls"]`` and only those reach the schema and its ``generate()``.
 _CREATIVE_CONTROL_PARAMS = {
     "creativity": {
@@ -929,6 +932,22 @@ _CREATIVE_CONTROL_PARAMS = {
     "movement": {
         "type": "integer", "minimum": -100, "maximum": 100,
         "description": "Motion in the scene, -100 static to 100 dynamic. 0 neutral.",
+    },
+    "size": {
+        "type": "string",
+        "description": "Exact size as WIDTHxHEIGHT, both multiples of 16 (e.g. 1280x720), or auto. Overrides aspect_ratio.",
+    },
+    "quality": {
+        "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "auto"],
+        "description": "Rendering quality. Higher is slower and costs more; low suits drafts.",
+    },
+    "background": {
+        "type": "string", "enum": ["transparent", "opaque", "auto"],
+        "description": "transparent for stickers, icons and cut-outs (png only).",
+    },
+    "output_format": {
+        "type": "string", "enum": ["png", "jpeg"],
+        "description": "File format: png (default) or jpeg.",
     },
 }
 

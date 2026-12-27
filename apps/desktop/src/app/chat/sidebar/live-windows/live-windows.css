@@ -1,0 +1,288 @@
+/* Live windows (live-row.tsx): what a chat and its agents are doing, open under the chat's row.
+   The row's item becomes a grid, so the action button keeps to the row while the item grows. */
+.portal-session-item:has(> :is(.live-frame, .live-windows, .live-drop)) {
+  display: grid;
+  grid-template: auto auto / minmax(0, 1fr);
+  isolation: isolate;
+}
+
+.portal-session-item:has(> :is(.live-frame, .live-windows, .live-drop)) > :is(.portal-row-action, .live-drop) {
+  grid-area: 1 / 1 / 2 / 2;
+}
+
+/* Behind the row's text, and never over another row. */
+.live-frame {
+  position: absolute;
+  z-index: -1;
+  grid-area: 1 / 1 / 3 / 2;
+  inset: 0;
+  overflow: clip;
+  pointer-events: none;
+}
+
+.live-frame > div {
+  position: relative;
+  height: 100%;
+}
+
+/* The metal takes the place of the pill and of the state's glyph. Where it cannot be drawn there is no frame, and
+   both stay. */
+.portal-session-item:not([data-dragging]):has(> .live-frame) > .portal-session-row:is(*, [aria-current='page'])::before,
+.portal-session-item:not([data-dragging]):has(> .live-frame) > .portal-session-row:is(*, [aria-current='page'])::after {
+  opacity: 0;
+}
+
+/* A lifted chat is its row alone, as it always was. The room under it stays, so nothing jumps. */
+.portal-session-item[data-dragging] > :is(.live-frame, .live-windows, .live-drop) {
+  visibility: hidden;
+}
+
+.portal-session-item:has(> .live-frame):has(> .live-windows)
+  > .portal-session-row
+  > .portal-row-mark:not([data-state='background']),
+.portal-session-item:has(> .live-drop) > .portal-session-row > .portal-row-mark {
+  visibility: hidden;
+}
+
+.live-windows {
+  --live-ice: #6ea8ff;
+  --live-step: #2a5da8;
+  position: relative;
+  grid-area: 2 / 1 / 3 / 2;
+  min-width: 0;
+  overflow: clip;
+  font-size: 0.75rem;
+  line-height: 1rem;
+}
+
+:root.dark .live-windows {
+  --live-step: #a9c4ef;
+}
+
+.live-cell {
+  position: absolute;
+  top: 0;
+  margin: 0;
+  contain: layout style;
+}
+
+.live-step {
+  overflow: hidden;
+  color: var(--live-step);
+  font-family: var(--portal-font-mono, monospace);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: pre;
+}
+
+.live-place {
+  margin-inline-end: 0.4375rem;
+  opacity: 0.72;
+}
+
+/* The chat's own step, in the frame itself, under the title. */
+.live-own {
+  inset-inline: var(--live-title, 0.75rem) 0.75rem;
+  height: 1.625rem;
+  cursor: pointer;
+}
+
+.live-own .live-step {
+  display: block;
+}
+
+.live-more {
+  inset-inline: 1.0625rem;
+  overflow: hidden;
+  height: 1.375rem;
+  color: var(--ui-text-tertiary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* An agent. Its window is black metal in the light theme too, so its inks do not follow the theme. */
+.live-agent {
+  --live-step: #a9c4ef;
+  display: flex;
+  height: 2.125rem;
+  align-items: center;
+  gap: 0.5rem;
+  inset-inline: 0.5rem;
+  padding: 0 0.5625rem;
+  border-radius: var(--studio-corner);
+  color: #dcdce2;
+  text-align: start;
+}
+
+.live-agent:not([aria-disabled='true']) {
+  cursor: pointer;
+}
+
+.live-agent b {
+  overflow: hidden;
+  min-width: 0;
+  flex: 1;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.live-agent .live-step {
+  max-width: 62%;
+  flex: none;
+}
+
+.live-agent:hover:not([aria-disabled='true']) b {
+  color: #fff;
+}
+
+.live-windows[data-narrow] .live-agent {
+  height: 2.9375rem;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: 0;
+  padding-bottom: 0.125rem;
+}
+
+.live-windows[data-narrow] .live-agent b {
+  flex: none;
+}
+
+.live-windows[data-narrow] .live-agent .live-step {
+  max-width: none;
+}
+
+.live-agent:is([data-state='done'], [data-state='failed']) b {
+  color: #9b9ba5;
+}
+
+.live-agent[data-state='done'] .live-step {
+  color: #9b9ba5;
+}
+
+.live-agent[data-state='failed'] .live-step {
+  color: #ffb3a9;
+}
+
+/* No metal on this machine: the windows are still windows. */
+.portal-session-item:not(:has(> .live-frame)) .live-agent {
+  background: #0b0d10;
+  box-shadow: inset 0 0 0 1px #454a55;
+}
+
+/* A thread of light at the window's foot. */
+.live-line {
+  position: absolute;
+  bottom: 0.125rem;
+  height: 2px;
+  border-radius: 1px;
+  background: linear-gradient(#eaf2ff, var(--live-ice));
+  box-shadow: 0 0 10px 1px rgb(110 168 255 / 0.4);
+  inset-inline: 0.5rem;
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+}
+
+[dir='rtl'] .live-line {
+  transform-origin: 100% 50%;
+}
+
+.live-own .live-line {
+  bottom: 0.1875rem;
+  inset-inline: 0;
+}
+
+.live-line[data-plan] {
+  transition: transform 0.7s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+.live-cell:is([data-state='done'], [data-state='failed']) .live-line {
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+
+/* A drop at the end of the row: he is needed, or something is finished. */
+.live-drop {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  pointer-events: none;
+  transition: opacity var(--portal-motion-fast) var(--portal-ease);
+}
+
+.live-drop > span {
+  position: absolute;
+  height: 100%;
+  max-height: 2.75rem;
+  aspect-ratio: 1;
+  inset-inline-end: 1rem;
+  mask-image: radial-gradient(closest-side, #000 35%, transparent);
+  top: 50%;
+  translate: 50% -50%;
+}
+
+[dir='rtl'] .live-drop > span {
+  translate: -50% -50%;
+}
+
+.live-drop[data-asks] > span {
+  animation: live-breath 0.63s ease-in-out infinite alternate;
+}
+
+@keyframes live-breath {
+  from {
+    scale: 0.8;
+  }
+}
+
+.portal-session-item:has(> .live-drop) > .portal-session-row > .portal-session-meta {
+  margin-inline-end: 1.125rem;
+}
+
+/* In a very narrow sidebar the drop alone says it, and the title keeps its room. */
+.portal-session-item:has(> .live-drop) {
+  container-type: inline-size;
+}
+
+@container (max-width: 190px) {
+  .portal-session-item:has(> .live-drop) > .portal-session-row > .portal-session-meta {
+    display: none;
+  }
+
+  .portal-session-item:has(> .live-drop) > .portal-session-row {
+    padding-inline-end: 2rem;
+  }
+}
+
+/* The row's action stands where the drop is. */
+.portal-session-item[data-actions]:is(
+    :hover,
+    :has(:focus-visible),
+    [data-state='open'],
+    :has(.portal-row-action[data-state='open'])
+  )
+  > .live-drop {
+  opacity: 0;
+}
+
+@media (hover: none), (pointer: coarse) {
+  .portal-session-item[data-actions] > .live-drop {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .live-drop[data-asks] > span {
+    animation: none;
+  }
+
+  .live-line[data-plan] {
+    transition: none;
+  }
+}
+
+:root[data-renderer-animations-paused] :is(.live-drop[data-asks] > span, .live-line[data-plan]) {
+  animation: none;
+  transition: none;
+}

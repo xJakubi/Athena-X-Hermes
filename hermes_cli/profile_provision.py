@@ -460,6 +460,10 @@ def _mirror_voice_sections(path: Path) -> bool:
     # profile side would merge DEFAULT_CONFIG so every section would look present.
     launch_raw = read_user_config_raw()
     sections = {k: launch_raw[k] for k in ("stt", "tts", "voice") if launch_raw.get(k)}
+    # The image connection too, once the user gave it to every agent; its key came with the .env.
+    image_gen = launch_raw.get("image_gen")
+    if isinstance(image_gen, dict) and image_gen.get("everywhere") is True:
+        sections["image_gen"] = image_gen
     if not sections:
         return False
     with profile_config_scope(path), CONFIG_MUTATION_LOCK:

@@ -8,6 +8,7 @@ import logging
 import os
 import re
 import sys
+from contextvars import ContextVar
 from pathlib import Path, PurePath
 from typing import Any, Callable, Dict, List, Optional, Set, Tuple
 
@@ -239,24 +240,51 @@ def _home_relative(p: Path) -> Path:
 # system prompt points at it unconditionally.
 ESSENTIAL_SKILLS: frozenset = frozenset({"hermes-agent"})
 
+# ``(session_id, {skill name: state})`` of the turn running in this context, bound by
+# ``agent.chat_skills.chat_skills_scope``; tool worker threads inherit it.
+bound_chat_skills: ContextVar[tuple[str | None, dict[str, str]] | None] = ContextVar("bound_chat_skills", default=None)
+
+
+def with_chat_skills(disabled: set[str]) -> set[str]:
+    """*disabled* (from config) as the current chat's own choices leave it."""
+    bound = bound_chat_skills.get()
+    if bound is None:
+        return disabled
+    off = {name for name, state in bound[1].items() if state == "off"}
+    return (disabled - (bound[1].keys() - off)) | off
+
+
+def managed_disabled_skill_names() -> set[str]:
+    """Names the managed (administrator) config disables: no chat may turn these on."""
+    from hermes_cli.managed_scope import load_managed_config
+    skills_cfg = load_managed_config().get("skills")
+    if not isinstance(skills_cfg, dict):
+        return set()
+    names = _normalize_string_set(skills_cfg.get("disabled"))
+    per_platform = skills_cfg.get("platform_disabled")
+    for values in per_platform.values() if isinstance(per_platform, dict) else ():
+        names |= _normalize_string_set(values)
+    return names
+
 
 def get_disabled_skill_names(platform: str | None = None) -> set[str]:
     """Disabled skill names from config.yaml with managed-scope pins on top: global list ∪ platform
-    list (*platform* defaults to ``HERMES_PLATFORM`` / ``HERMES_SESSION_PLATFORM``)."""
+    list (*platform* defaults to ``HERMES_PLATFORM`` / ``HERMES_SESSION_PLATFORM``), then the
+    running chat's own choices (``with_chat_skills``)."""
     from hermes_cli import managed_scope
     from hermes_cli.config import cfg_get
     # The raw read leaves the managed layer out for the external-dirs cache; disabled names take
     # managed pins per key, as load_config() and the skill_view gate (_is_skill_disabled) do.
     skills_cfg = managed_scope.apply_managed_overlay({"skills": _skills_cfg() or {}}).get("skills")
     if not isinstance(skills_cfg, dict):
-        return set()
+        return with_chat_skills(set())
     from gateway.session_context import get_session_env
     resolved_platform = platform or os.getenv("HERMES_PLATFORM") or get_session_env("HERMES_SESSION_PLATFORM")
     disabled = _normalize_string_set(skills_cfg.get("disabled"))
     platform_disabled = cfg_get(skills_cfg, "platform_disabled", resolved_platform) if resolved_platform else None
     if platform_disabled is not None:
         disabled |= _normalize_string_set(platform_disabled)
-    return disabled - ESSENTIAL_SKILLS
+    return with_chat_skills(disabled - ESSENTIAL_SKILLS)
 
 
 def parse_config_string_list(value) -> list[str]:

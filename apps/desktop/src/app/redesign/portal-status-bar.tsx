@@ -48,6 +48,9 @@ import {
   resetStatusbarOrder
 } from '@/store/statusbar-prefs'
 
+import { PlanGauges } from '../studio/plan-gauges'
+import { StudioClock } from '../studio/studio-clock'
+
 import { usePortalStatusBarCopy } from './portal-status-bar-copy'
 
 /** The classic statusbar's live readouts that belong on the redesign's bar, in bar order:
@@ -65,9 +68,9 @@ const CHAT_STATUS_IDS: readonly string[] = [
   'approval-mode'
 ]
 
-/** The update pills close the bar, after plugin chips, as on the classic bar: a waiting update has
- *  to be in sight, not two clicks into the Settings menu. */
-const TRAILING_STATUS_IDS: readonly string[] = ['version-client', 'version-backend']
+/** The clock has the app version's old corner, so the client's version stays in the System popover. A
+ *  connected backend's pill still closes the bar. */
+const TRAILING_STATUS_IDS: readonly string[] = ['version-backend']
 
 /** Items the redesign's own chrome already carries: the popover's header opens the Command Center,
  *  the tool rail the terminal, and the popover's first card is the gateway's health. */
@@ -185,8 +188,7 @@ export function PortalStatusBar({ children }: { children?: ReactNode }) {
   const portal = useStore($portalShell)
   const advanced = useStore($showsAdvancedChrome)
   const open = useStore($portalStatusBarOpen)
-  const shown = portal && advanced
-  const effectiveOpen = shown && open
+  const effectiveOpen = portal && advanced && open
   const copy = usePortalStatusBarCopy()
   const label = open ? copy.collapse : copy.open
 
@@ -195,35 +197,41 @@ export function PortalStatusBar({ children }: { children?: ReactNode }) {
   useEffect(() => {
     const root = document.documentElement
 
-    root.toggleAttribute(OPEN_ATTRIBUTE, effectiveOpen)
+    root.toggleAttribute(OPEN_ATTRIBUTE, portal)
 
     return () => root.removeAttribute(OPEN_ATTRIBUTE)
-  }, [effectiveOpen])
+  }, [portal])
 
-  if (!shown) {
+  if (!portal) {
     return null
   }
+
+  // Collapsing folds the chips away; the clock keeps the strip, so the frame never moves for it.
   const frame = (
-    <div data-open={open || undefined} data-slot="portal-status-bar">
-      <PortalStatusBarMenuContext.Provider value={open}>{children}</PortalStatusBarMenuContext.Provider>
-      <Tip label={<TipKeybindLabel actionId="view.toggleStatusbar" text={label} />}>
-        <button
-          aria-expanded={open}
-          aria-label={label}
-          data-slot="portal-status-bar-toggle"
-          onClick={() => setPortalStatusBarOpen(!open)}
-          type="button"
-        >
-          <span aria-hidden />
-        </button>
-      </Tip>
+    <div data-open="" data-slot="portal-status-bar">
+      <PortalStatusBarMenuContext.Provider value={effectiveOpen}>{children}</PortalStatusBarMenuContext.Provider>
+      {advanced && (
+        <Tip label={<TipKeybindLabel actionId="view.toggleStatusbar" text={label} />}>
+          <button
+            aria-expanded={open}
+            aria-label={label}
+            data-slot="portal-status-bar-toggle"
+            onClick={() => setPortalStatusBarOpen(!open)}
+            type="button"
+          >
+            <span aria-hidden />
+          </button>
+        </Tip>
+      )}
+      <PlanGauges />
+      <StudioClock />
     </div>
   )
 
   return createPortal(
     // Collapsed, the bar is just its toggle: there is no strip to publish what the menu would
     // edit, so the menu waits for the bar to open. Open, the whole frame is the target.
-    open ? (
+    effectiveOpen ? (
       <ContextMenu>
         <ContextMenuTrigger asChild>{frame}</ContextMenuTrigger>
       </ContextMenu>

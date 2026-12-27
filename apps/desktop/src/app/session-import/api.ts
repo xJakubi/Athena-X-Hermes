@@ -10,6 +10,11 @@ export interface ForeignSession {
   mtime: number
   turn_count: number
   excerpt: string
+  /** Claude Code only: its subagent runs, the chat that started this one, runs nobody typed, and the copy here. */
+  subchats?: number
+  started_by?: string | null
+  automated?: boolean
+  imported?: string | null
 }
 
 export interface ForeignPage {
@@ -30,6 +35,7 @@ export interface ForeignPreview {
 export interface ForeignImportResult {
   session_id: string
   already_imported: boolean
+  subchats?: number
 }
 
 export function foreignRequest<T>(
@@ -43,7 +49,8 @@ export function foreignRequest<T>(
     owner.profile,
     `session.foreign.${method}`,
     params,
-    60_000,
+    // A long chat's log is gigabytes, and its subagent runs come along.
+    method === 'import' ? 300_000 : 60_000,
     signal
   )
 }

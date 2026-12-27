@@ -1,17 +1,19 @@
 import { atom } from 'nanostores'
 
+import { type AgentPlace, isPlaceIndex, placeAt } from '@/lib/agent-places'
 import { Codecs, persistentAtom } from '@/lib/persisted'
 import { portalAgentSwatch, type PortalAgentSwatch } from '@/lib/portal-profile-color'
 import { resolveProfileColor } from '@/lib/profile-color'
+import { $agentPlaces, givenPlace, movePlace } from '@/store/agent-places'
 import { normalizeProfileKey } from '@/store/profile'
+
 /** Total avatars in the Figma Artwork sheet (DUK4TVmEOoIrej6IJVq6uc, node 17030:3: 16×16). */
 export const PORTAL_AVATAR_COUNT = 256
-export const PORTAL_AVATAR_GRID = 16
 /** Default agent wears Figma's Blue example (avatar-031 → 0-based index 30). */
 export const DEFAULT_AGENT_AVATAR_INDEX = 30
 
 export interface PortalAgentAvatarConfig {
-  /** 0..255 index into `agent-avatars-sheet.avif`. */
+  /** 0..255 is upstream's artwork, kept but not shown here; a picked place has a number of its own (lib/agent-places.ts). */
   index?: number
   /** True applies Figma's 17032:1384 inverted duotone pass before the color mask. */
   inverted?: boolean
@@ -32,6 +34,10 @@ export function isSafeAvatarDataUrl(value: null | string | undefined): value is 
   return typeof value === 'string' && RASTER_DATA_URL_RE.test(value.trim())
 }
 export function clampAvatarIndex(index: number): number {
+  if (isPlaceIndex(index)) {
+    return index
+  }
+
   if (!Number.isFinite(index)) {
     return DEFAULT_AGENT_AVATAR_INDEX
   }
@@ -53,7 +59,7 @@ export function parseOrbShape(shape: null | string | undefined): ParsedOrbShape 
 
   const index = Number.parseInt(match[1]!, 10)
 
-  if (index < 0 || index >= PORTAL_AVATAR_COUNT) {
+  if (index >= PORTAL_AVATAR_COUNT && !isPlaceIndex(index)) {
     return null
   }
 
@@ -93,7 +99,7 @@ function sanitizePersistedAvatarConfig(value: unknown): Omit<PortalAgentAvatarCo
   const raw = value as Record<string, unknown>
   const out: Omit<PortalAgentAvatarConfig, 'image'> = {}
 
-  if (typeof raw.index === 'number' && Number.isInteger(raw.index) && raw.index >= 0 && raw.index < PORTAL_AVATAR_COUNT) {
+  if (typeof raw.index === 'number' && Number.isInteger(raw.index) && raw.index >= 0 && clampAvatarIndex(raw.index) === raw.index) {
     out.index = raw.index
   }
 
@@ -236,6 +242,8 @@ export function rekeyPortalAgentAvatar(
   const current = $portalAgentAvatars.get()
   const photos = $portalAgentPhotos.get()
 
+  movePlace(fromKey, toProfile === undefined ? undefined : portalAgentAvatarKey(toProfile, connectionId))
+
   if (Object.hasOwn(current, fromKey)) {
     const { [fromKey]: entry, ...rest } = current
     $portalAgentAvatars.set(
@@ -259,6 +267,8 @@ export interface ResolvedPortalAgentAvatar {
   inverted: boolean
   image: null | string
   mask: PortalAgentSwatch
+  /** What is shown unless there is a photo. */
+  place: AgentPlace
 }
 
 /** Resolve one agent's stored appearance. Local/unscoped agents read the bare key; remote
@@ -306,6 +316,8 @@ export function resolvePortalAgentAvatar(
   const index = clampAvatarIndex(
     overrides?.index ?? parsedShape?.index ?? stored?.index ?? defaultAvatarIndexFor(key)
   )
+  const picked = [overrides?.index, parsedShape?.index, stored?.index].find(isPlaceIndex)
+  const place = placeAt(picked) ?? givenPlace(portalAgentAvatarKey(key, connectionId), $agentPlaces.get())
   const inverted = overrides?.inverted ?? parsedShape?.inverted ?? stored?.inverted ?? false
   const image = overrides && 'image' in overrides ? (overrides.image ?? null) : (stored?.image ?? null)
   const resolvedColor =
@@ -314,5 +326,5 @@ export function resolvePortalAgentAvatar(
       : (stored?.color ?? (isRemote ? resolveProfileColor(key, {}) : (profileColors[key] ?? resolveProfileColor(key, profileColors))))
   const mask = portalAgentSwatch(resolvedColor)
 
-  return { image, index, inverted, mask }
+  return { image, index, inverted, mask, place }
 }

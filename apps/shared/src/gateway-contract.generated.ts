@@ -2147,6 +2147,150 @@ export interface I18nCatalogResult {
   surface: LocaleSurface
   messages: Record<string, string>
 }
+export interface ImagesCapabilitiesResult {
+  providers: ImageProviderCapabilities[]
+}
+export interface ImageProviderCapabilities {
+  provider: string
+  label: string
+  configured: boolean
+  active: boolean
+  models: string[]
+  default_model?: string | null
+  options: ImageOptions
+}
+/** The values and limits one provider accepts for ``images.create``. */
+export interface ImageOptions {
+  max_prompt_chars: number
+  max_images: number
+  max_input_images: number
+  max_input_bytes: number
+  input_formats: string[]
+  mask: boolean
+  sizes: string[]
+  size_rules: ImageSizeRules
+  qualities: string[]
+  backgrounds: string[]
+  transparent_formats: string[]
+  output_formats: string[]
+  compression_formats: string[]
+  moderations: string[]
+  complexities: string[]
+  max_partial_images: number
+  max_streamed_images: number
+}
+/** What a custom ``WIDTHxHEIGHT`` must satisfy. */
+export interface ImageSizeRules {
+  multiple_of: number
+  max_edge: number
+  max_ratio: number
+  min_pixels: number
+  max_pixels: number
+}
+export interface ImagesProviderParams {
+  profile?: string | null
+  provider: string
+}
+/** ``*_source``: ``image`` is the provider's own setting, ``chat`` the chat provider's it falls back to. */
+export interface ImageSettings {
+  provider: string
+  active: boolean
+  endpoint: string
+  endpoint_source?: 'image' | 'chat' | null
+  deployments: string[]
+  deployment: string
+  api_key_set: boolean
+  api_key_source?: 'image' | 'chat' | null
+  everywhere?: boolean | null
+  not_shared?: string[]
+}
+/** Absent fields stay as they are. An empty ``endpoint`` or ``api_key`` clears the provider's own value, which brings the chat provider's back. ``activate`` makes it the agent's image provider. ``everywhere`` does both for every agent on this machine, and for each one created later; false ends that for new ones. */
+export interface ImagesSettingsSetParams {
+  profile?: string | null
+  provider: string
+  endpoint?: string | null
+  deployments?: string[] | null
+  deployment?: string | null
+  api_key?: string | null
+  activate?: boolean
+  everywhere?: boolean | null
+}
+export interface ImagesTestResult {
+  ok: boolean
+  message: string
+  error_type?: string | null
+}
+/** Generate, or edit when ``images`` is not empty. Each image and the mask is a data URL, an http(s) URL or an absolute path on the gateway's machine. ``request_id`` is the client's own id: it tags ``images.partial`` events and is what ``images.cancel`` takes. */
+export interface ImagesCreateParams {
+  profile?: string | null
+  provider: string
+  request_id: string
+  prompt: string
+  model?: string | null
+  images?: string[]
+  mask?: string | null
+  n?: number | null
+  size?: string | null
+  quality?: string | null
+  background?: string | null
+  output_format?: string | null
+  output_compression?: number | null
+  moderation?: string | null
+  complexity?: string | null
+  partial_images?: number | null
+}
+/** ``agent/image_gen_history.py``: one finished request. */
+export interface ImageRecord {
+  id: string
+  created_at: number
+  provider: string
+  model: string
+  prompt: string
+  modality: 'text' | 'image'
+  settings: ImageRequestSettings
+  input_images: number
+  masked: boolean
+  images: GeneratedImage[]
+  usage?: ImageUsage | null
+}
+/** The options as requested; an absent one was left to the model. */
+export interface ImageRequestSettings {
+  n?: number | null
+  size?: string | null
+  quality?: string | null
+  background?: string | null
+  output_format?: string | null
+  output_compression?: number | null
+  moderation?: string | null
+  complexity?: string | null
+}
+export interface GeneratedImage {
+  path: string
+  mime: string
+  width?: number | null
+  height?: number | null
+}
+export interface ImageUsage {
+  input_tokens?: number | null
+  output_tokens?: number | null
+  total_tokens?: number | null
+  [key: string]: unknown
+}
+export interface ImagesCancelParams {
+  request_id: string
+}
+export interface ImagesCancelResult {
+  cancelled: boolean
+}
+export interface ImagesListParams {
+  profile?: string | null
+  limit?: number
+  before?: string | null
+}
+export interface ImagesListResult {
+  records: ImageRecord[]
+  next: string | null
+}
 export type PingParams = Record<string, never>
 export interface PingResult {
   pong: boolean
@@ -2231,6 +2375,115 @@ export interface MachineInfo {
   vendor?: string | null
   wsl?: boolean | null
   container?: boolean | null
+}
+export interface ProfileCardResult {
+  card: ProfileCard
+}
+/** Every text is empty until the user fills it in. Limits, in characters: name 120; about, likes and replies 2000; notes 4000; 50 resources of title 200, url 2000, note 500. */
+export interface ProfileCard {
+  name: string
+  about: string
+  likes: string
+  replies: string
+  notes: string
+  github: string
+  resources: ProfileResource[]
+}
+export interface ProfileResource {
+  title?: string
+  url: string
+  note?: string
+}
+export interface ProfileCardSetParams {
+  profile?: string | null
+  card: ProfileCardChanges
+}
+/** The fields to change; an absent one stays as it is, ``""`` or ``[]`` clears it. */
+export interface ProfileCardChanges {
+  name?: string
+  about?: string
+  likes?: string
+  replies?: string
+  notes?: string
+  github?: string
+  resources?: ProfileResourceInput[]
+}
+export interface ProfileResourceInput {
+  title?: string
+  url: string
+  note?: string
+}
+export interface ActivityCalendarParams {
+  profile?: string | null
+  days?: number
+  refresh?: boolean
+}
+export interface ActivityCalendarResult {
+  from: string
+  to: string
+  days: ActivityDay[]
+  github: GitHubActivity
+  hermes: HermesActivity
+}
+export interface ActivityDay {
+  date: string
+  github: number | null
+  hermes: number
+}
+/** ``error`` is a sentence for the user; the days then hold the last numbers fetched, or null. ``fetched_at`` is when the numbers shown were read (epoch seconds), null when there are none. */
+export interface GitHubActivity {
+  login: string
+  total: number
+  error: string | null
+  fetched_at: number | null
+}
+export interface HermesActivity {
+  total: number
+}
+/** ``windows`` is empty for a login without a plan (an API key) or before the first reading. ``stale``: the last good reading is too old to be trusted as current; ``as_of`` (epoch seconds) says from when it is. ``copilot`` is null without a signed-in Copilot CLI. */
+export interface PlanLimitsResult {
+  windows: ProviderUsageWindow[]
+  as_of: number | null
+  stale: boolean
+  copilot: CopilotPlan | null
+}
+/** The GitHub Copilot plan's month, for the whole account. ``unit``: ``credits`` ($0.01 each) or ``requests``. ``goes_on``: past the included amount work continues and is billed. */
+export interface CopilotPlan {
+  used: number
+  included: number
+  used_percent: number
+  resets_at: string | null
+  unit: string
+  goes_on: boolean
+  as_of: number
+  stale: boolean
+}
+export interface UsageReportParams {
+  profile?: string | null
+  period?: 'day' | 'week' | 'month' | 'year'
+}
+/** ``reading`` is 0 to 1 while logs are still being read, so ask again; null once everything is counted. ``first`` is when the oldest counted request was made. ``eur_per_usd`` is null without an exchange rate. */
+export interface UsageReportResult {
+  from: string
+  first: number | null
+  rows: UsageRow[]
+  reading: number | null
+  eur_per_usd: number | null
+  eur_date: string | null
+}
+/** One hour (``day``) or day of one model in one project. ``usd`` is what the tokens cost at API prices, null when no price is known. ``paid``: ``plan`` (a subscription covers it), ``key`` (billed to an API key), ``local``. */
+export interface UsageRow {
+  at: string
+  source: 'claude-code' | 'copilot' | 'hermes'
+  model: string
+  project: string
+  paid: 'plan' | 'key' | 'local'
+  requests: number
+  input: number
+  output: number
+  cache_read: number
+  cache_write: number
+  usd: number | null
 }
 /** ``word`` is the token under the cursor (``@`` prefix = context reference); ``cwd`` / ``session_id`` pick the directory the listing resolves against. */
 export interface CompletePathParams {
@@ -2666,6 +2919,11 @@ export interface ForeignSessionRow {
   mtime: number
   turn_count?: number
   excerpt?: string
+  subchats?: number
+  started_by?: string | null
+  automated?: boolean
+  imported?: string | null
+  session_id?: string | null
 }
 export interface SessionForeignIdParams {
   profile?: string | null
@@ -2683,9 +2941,25 @@ export interface ForeignTurn {
   role: string
   content: string
 }
+/** ``subchats`` counts the subagent runs this call added. */
 export interface SessionForeignImportResult {
   session_id: string
   already_imported?: boolean
+  subchats?: number
+}
+export interface SessionSubchatsParams {
+  profile?: string | null
+  session_id: string
+}
+export interface SessionSubchatsResult {
+  subchats: SubchatRow[]
+}
+export interface SubchatRow {
+  id: string
+  title: string
+  started_at: number
+  ended_at: number | null
+  message_count: number
 }
 /** ``delegations``: recently failed async delegation tasks for the session (durable store), newest first. */
 export interface SubagentListResult {
@@ -5974,6 +6248,41 @@ export interface SessionWorktree {
   subagent_id?: string | null
   goal?: string | null
 }
+export interface SessionSkillsParams {
+  profile?: string | null
+  session_id?: string | null
+}
+export interface SessionSkillsResult {
+  session_id?: string | null
+  skills: SessionSkill[]
+  packs: SessionSkillPack[]
+}
+export interface SessionSkill {
+  name: string
+  description: string
+  category?: string | null
+  state: SessionSkillState
+  enabled: boolean
+  default_enabled: boolean
+  locked?: 'essential' | 'managed' | null
+}
+/** A chat's own choice for one skill (``agent/chat_skills.py``): ``inherit`` follows the config; ``on`` is loadable and its text goes to the model with the next message; ``available`` is loadable even where the config disables it; ``off`` is hidden from the model and refused by the skill tools. */
+export type SessionSkillState = 'inherit' | 'on' | 'available' | 'off'
+/** A skill bundle as one switch. ``on`` loads the first of ``skills`` and makes the others available. */
+export interface SessionSkillPack {
+  slug: string
+  name: string
+  description: string
+  skills: string[]
+  missing: string[]
+  state: 'inherit' | 'on' | 'available' | 'off' | 'mixed'
+}
+export interface SessionSkillsSetParams {
+  profile?: string | null
+  session_id: string
+  packs?: Record<string, SessionSkillState> | null
+  skills?: Record<string, SessionSkillState> | null
+}
 /** What the reconnecting client holds, sent as its FIRST frame once ``gateway.ready`` (or ``gateway.capabilities``) advertised ``resumed_handshake``. */
 export interface ClientHelloParams {
   capabilities?: ClientCapabilitiesParams | null
@@ -6783,6 +7092,10 @@ export interface TipShowPayload {
   title?: string | null
   side?: string | null
 }
+/** ``gateway/session_skills.py``: every choice this chat now has; a skill not named follows the config. */
+export interface SessionSkillsChangedPayload {
+  states: Record<string, SessionSkillState>
+}
 /** ``server._hydrate_resume_history``. */
 export interface SessionResumeProgressPayload {
   phase: string
@@ -6856,6 +7169,9 @@ export interface SubagentEventPayload {
   summary?: string | null
   duration_seconds?: number | null
   tool_preview?: string | null
+  tool_path?: string | null
+  tool_line?: number | null
+  tool_text?: string | null
 }
 /** ``agent/subagents/results.py::_extract_output_tail`` row. */
 export interface SubagentOutputTailEntry {
@@ -6997,10 +7313,18 @@ export interface GroupsChangedPayload {
   broadcast_id?: string | null
   [key: string]: unknown
 }
+/** ``partial_images`` is a maximum: a fast render sends fewer previews, or none. */
+export interface ImagesPartialPayload {
+  request_id: string
+  index: number
+  image_data: string
+}
 export type ConnectorErrorReason = 'INVALID_PARAMS' | 'NOT_OWNER' | 'UNSUPPORTED_RUNTIME' | 'CONNECTOR_REQUEST_FAILED' | 'INVALID_CONNECTOR_RESPONSE' | 'UNKNOWN_TARGET' | 'LINK_STILL_VALID' | 'REISSUE_REFUSED' | 'UNKNOWN_OPERATION' | 'INVALID_ANSWER' | 'NEEDS_NOUS_AUTH' | 'CONNECTOR_NOT_FOUND' | 'TOOLS_UNAVAILABLE' | 'CONNECTORS_UNAVAILABLE' | 'CATALOG_UNAVAILABLE' | 'ACCOUNTS_UNAVAILABLE' | 'CONNECTION_NOT_FOUND' | 'POLICY_UNAVAILABLE' | 'POLICY_CONFLICT' | 'FORBIDDEN_SCOPE' | 'ORG_REQUIRED' | 'ORG_ACCESS_DENIED' | 'INVALID_POLICY' | 'ALIAS_TAKEN'
 
 // ── Client→server methods ──
 export interface RpcMethods {
+  /** Per day, the GitHub contributions of the card's login and the messages the user sent in Hermes. A GitHub failure is reported in ``github.error``, never as an error of the call. */
+  'activity.calendar': { params: ActivityCalendarParams; result: ActivityCalendarResult }
   /** Registry-wide background process summary for ``/agents``. */
   'agents.list': { params: AgentsListParams; result: AgentsListResult }
   /** Replay the approvals still waiting on this session (reconnect / polling). */
@@ -7193,6 +7517,20 @@ export interface RpcMethods {
   'image.generate': { params: ImageGenerateParams; result: ImageGenerateResult }
   /** Lay out a local image for an inline terminal preview (kitty placeholders or half-blocks). */
   'image.render': { params: ImageRenderParams; result: ImageRenderResult }
+  /** Stop waiting for a running images.create, which then fails as cancelled. The provider may still bill it. */
+  'images.cancel': { params: ImagesCancelParams; result: ImagesCancelResult }
+  /** Image providers the Images page can use, with every option and limit each one accepts. */
+  'images.capabilities': { params: ProfileParams; result: ImagesCapabilitiesResult }
+  /** Generate or edit images; answers when they are saved, so give the call no short client deadline. */
+  'images.create': { params: ImagesCreateParams; result: ImageRecord }
+  /** Generated images, newest first, with their prompt and settings; the agent's own included. */
+  'images.list': { params: ImagesListParams; result: ImagesListResult }
+  /** An image provider's endpoint and deployments, and whether a key is set (never the key). */
+  'images.settings.get': { params: ImagesProviderParams; result: ImageSettings }
+  /** Save an image provider's settings to config.yaml and its key to .env; answers like images.settings.get. */
+  'images.settings.set': { params: ImagesSettingsSetParams; result: ImageSettings }
+  /** Check endpoint, key and default deployment without generating (or paying for) an image. */
+  'images.test': { params: ImagesProviderParams; result: ImagesTestResult }
   /** Recognise a terminal file drop pasted into the composer and turn it into an attachment. */
   'input.detect_drop': { params: InputDetectDropParams; result: InputDetectDropResult }
   /** Session/message counts over the last ``days`` for the (optionally scoped) profile store. */
@@ -7301,6 +7639,10 @@ export interface RpcMethods {
   'process.list': { params: ProcessListParams; result: ProcessListResult }
   /** ``/stop``: on the shared owner, kill the background processes ``session_id`` owns (required); a standalone sidecar kills every process it holds. Answers the count killed. */
   'process.stop': { params: ProcessStopParams; result: ProcessStopResult }
+  /** What the user wrote about themselves on their Profile page; new chats carry it in the system prompt. */
+  'profile_card.get': { params: ProfileParams; result: ProfileCardResult }
+  /** Merge the given fields into the card and answer with all of it. All or nothing. Applies to new chats. */
+  'profile_card.set': { params: ProfileCardSetParams; result: ProfileCardResult }
   /** Editor Save: apply any subset of a profile's sections and report each one. */
   'profiles.configure': { params: ProfilesConfigureParams; result: ProfilesConfigureResult }
   /** Create a profile (ws twin of POST /api/profiles), mirroring launch credentials by default. */
@@ -7423,6 +7765,8 @@ export interface RpcMethods {
   'session.status': { params: SessionStatusParams; result: SessionStatusResult }
   /** Inject text into the next tool result without interrupting the turn. */
   'session.steer': { params: SessionCorrectionParams; result: SessionCorrectionResult }
+  /** The subagent chats a stored chat owns, newest first. */
+  'session.subchats': { params: SessionSubchatsParams; result: SessionSubchatsResult }
   /** Read or set a live session's title; a title set before the row exists is queued. */
   'session.title': { params: SessionTitleParams; result: SessionTitleResult }
   /** Drop the last user turn (and everything after it) from an idle session. */
@@ -7507,6 +7851,10 @@ export interface RpcMethods {
   'toolsets.list': { params: _SessionScoped; result: ToolsetsListResult }
   /** Two-bar dollar usage view shared by /usage, /topup and /subscription; fail-open to unavailable. */
   'usage.bars': { params: ProfileParams; result: UsageModel }
+  /** How much of the Claude plan's limits is used (the weekly cap and any cap on one model family) and of the GitHub Copilot plan's month, and when each starts over. Each is read at most every two minutes. */
+  'usage.plan_limits': { params: ProfileParams; result: PlanLimitsResult }
+  /** What every model request on the gateway's machine was worth: Claude Code, the Copilot CLI and Hermes. Counts what is new in their logs in the background and answers with what is counted so far. */
+  'usage.report': { params: UsageReportParams; result: UsageReportResult }
   /** Add a login / payment / address item to the local vault. */
   'vault.add': { params: VaultAddParams; result: VaultAddResult }
   /** Metadata-only listing across the local vault and every unlocked password manager. */
@@ -7548,6 +7896,7 @@ export interface RpcMethods {
 }
 export type RpcMethod = keyof RpcMethods
 export const RPC_METHODS = [
+  'activity.calendar',
   'agents.list',
   'approval.pending',
   'approval.received',
@@ -7644,6 +7993,13 @@ export const RPC_METHODS = [
   'image.detach',
   'image.generate',
   'image.render',
+  'images.cancel',
+  'images.capabilities',
+  'images.create',
+  'images.list',
+  'images.settings.get',
+  'images.settings.set',
+  'images.test',
   'input.detect_drop',
   'insights.get',
   'learning.delete',
@@ -7698,6 +8054,8 @@ export const RPC_METHODS = [
   'process.kill',
   'process.list',
   'process.stop',
+  'profile_card.get',
+  'profile_card.set',
   'profiles.configure',
   'profiles.create',
   'profiles.describe',
@@ -7759,6 +8117,7 @@ export const RPC_METHODS = [
   'session.set_hidden',
   'session.status',
   'session.steer',
+  'session.subchats',
   'session.title',
   'session.undo',
   'session.usage',
@@ -7801,6 +8160,8 @@ export const RPC_METHODS = [
   'tools.show',
   'toolsets.list',
   'usage.bars',
+  'usage.plan_limits',
+  'usage.report',
   'vault.add',
   'vault.list',
   'vault.lock',
@@ -7916,6 +8277,10 @@ export interface CanonicalRpcMethods {
   'session.prune': { params: SessionPruneParams; result: SessionPruneResult }
   'session.redirect': { params: CanonicalCorrectionParams; result: CanonicalCorrectionResult }
   'session.resume': { params: CanonicalResumeParams; result: CanonicalSnapshot }
+  /** The installed skills and packs (skill bundles) with this chat's own state for each. */
+  'session.skills': { params: SessionSkillsParams; result: SessionSkillsResult }
+  /** Set one or several skills' (or packs') state for this chat only; others keep theirs. Applies from the next user message without rebuilding the system prompt. Every attached viewer gets `session.skills.changed`. All or nothing: `not_found` (field `skills` or `packs`), `skill_locked` (field: the skill). */
+  'session.skills.set': { params: SessionSkillsSetParams; result: SessionSkillsResult }
   /** The session.usage dict on demand: what main's classic CLI read off its agent. */
   'session.stats': { params: SessionStatsParams; result: SessionStats }
   'session.steer': { params: CanonicalCorrectionParams; result: CanonicalCorrectionResult }
@@ -7989,6 +8354,8 @@ export const CANONICAL_RPC_METHODS = [
   'session.prune',
   'session.redirect',
   'session.resume',
+  'session.skills',
+  'session.skills.set',
   'session.stats',
   'session.steer',
   'session.transcript',
@@ -8116,6 +8483,8 @@ export interface BackendGatewayEventMap {
   'gateway.ready': GatewayReadyPayload
   /** A Group Chat log, task or live status moved; an open room re-reads its log delta and groups.state. */
   'groups.changed': GroupsChangedPayload
+  /** A preview of a running images.create, sent only to the client that started it. */
+  'images.partial': ImagesPartialPayload
   /** The turn ended: final text, usage and outcome. */
   'message.complete': MessageCompletePayload
   /** One streamed chunk of the assistant reply (null text: segment boundary). */
@@ -8188,6 +8557,8 @@ export interface BackendGatewayEventMap {
   'session.reclaimed': SessionReclaimedPayload
   /** Deferred resume hydration progress. */
   'session.resume_progress': SessionResumeProgressPayload
+  /** A viewer changed which skills this chat uses; refetch `session.skills` for the full list. */
+  'session.skills.changed': SessionSkillsChangedPayload
   /** Auto-titling renamed the session (``session_id`` is the stored key). */
   'session.title': SessionTitlePayload
   /** Mid-turn usage tick; message.complete carries the authoritative final usage. */
@@ -8264,6 +8635,7 @@ export const GATEWAY_EVENT_TYPES = [
   'free_tier.challenge',
   'gateway.ready',
   'groups.changed',
+  'images.partial',
   'message.complete',
   'message.delta',
   'message.interim',
@@ -8300,6 +8672,7 @@ export const GATEWAY_EVENT_TYPES = [
   'session.info',
   'session.reclaimed',
   'session.resume_progress',
+  'session.skills.changed',
   'session.title',
   'session.usage',
   'sessions.changed',

@@ -7,7 +7,7 @@ import { modePref, skinPref } from './context'
 import { DEFAULT_SKIN_NAME } from './presets'
 
 // These cases pin the CLASSIC shell's default skin (Nous); the redesign's own
-// default (Portal) is covered in shell-default-skin.test.tsx.
+// default (Studio) is covered in shell-default-skin.test.tsx.
 beforeEach(() => $shellChoice.set(false))
 afterEach(() => $shellChoice.set(null))
 
@@ -26,7 +26,8 @@ const cases = [
     b: 'catppuccin',
     junk: 'nope'
   },
-  { name: 'mode', pref: modePref as unknown as Pref, fallback: 'system', a: 'dark', b: 'light', junk: 'dusk' }
+  // `a` must differ from the fallback, or inheriting it proves nothing.
+  { name: 'mode', pref: modePref as unknown as Pref, fallback: 'dark', a: 'light', b: 'system', junk: 'dusk' }
 ]
 
 describe.each(cases)('per-profile $name', ({ pref, fallback, a, b, junk }) => {
@@ -55,13 +56,14 @@ describe.each(cases)('per-profile $name', ({ pref, fallback, a, b, junk }) => {
   })
 })
 // #101216: named-profile assign must seed the global fallback so a Bot Mode
-// gateway hop onto a never-themed bot does not resolve `system`.
+// gateway hop onto a never-themed bot does not resolve the `dark` default. Light throughout: Dark would
+// pass without inheriting anything.
 describe('named-profile appearance seeds the global fallback (#101216)', () => {
   beforeEach(() => window.localStorage.clear())
 
-  it('lets a never-themed bot profile inherit Dark set on the launch profile', () => {
-    modePref.assign('forge', 'dark')
-    expect(modePref.resolve('atlas')).toBe('dark')
+  it('lets a never-themed bot profile inherit Light set on the launch profile', () => {
+    modePref.assign('forge', 'light')
+    expect(modePref.resolve('atlas')).toBe('light')
   })
 
   it('keeps an explicit per-profile override over the global fallback', () => {
@@ -78,7 +80,7 @@ describe('named-profile appearance seeds the global fallback (#101216)', () => {
   })
 
   it('promotes a unanimous pre-existing per-profile mode into the empty global slot', () => {
-    window.localStorage.setItem('hermes-desktop-profile-modes-v1', JSON.stringify({ forge: 'dark' }))
-    expect(modePref.resolve('atlas')).toBe('dark')
+    window.localStorage.setItem('hermes-desktop-profile-modes-v1', JSON.stringify({ forge: 'light' }))
+    expect(modePref.resolve('atlas')).toBe('light')
   })
 })

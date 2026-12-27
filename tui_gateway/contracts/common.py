@@ -189,6 +189,17 @@ class TranscriptMessage(OpenModel):
     reasoning: str | None = None
 
 
+class SessionSkillState(WireEnum):
+    """A chat's own choice for one skill (``agent/chat_skills.py``): ``inherit`` follows the config; ``on`` is
+    loadable and its text goes to the model with the next message; ``available`` is loadable even where the
+    config disables it; ``off`` is hidden from the model and refused by the skill tools."""
+
+    inherit = "inherit"
+    on = "on"
+    available = "available"
+    off = "off"
+
+
 class SubagentStatus(WireEnum):
     """Lifecycle of one delegated child (``agent/subagents/child_run.py``); ``failed`` /
     ``error`` / ``timeout`` / ``interrupted`` / ``completed`` are terminal."""
@@ -328,7 +339,7 @@ class PlanUsage(Result):
 __all__ = [
     "TERMINAL_SUBAGENT_STATUSES", "AccountOwner", "ConnectorOwner", "EmptyPayload", "EmptyResult", "McpServerStatus",
     "MessageReaction", "OkResult", "OpenModel", "PendingApproval", "PlanUsage", "PlanUsageGauge",
-    "ProfileParams", "ProjectRef", "SessionLiveInfo", "SessionOwner", "SessionParams", "StatusResult", "StoredSessionRow",
+    "ProfileParams", "ProjectRef", "SessionLiveInfo", "SessionOwner", "SessionParams", "SessionSkillState", "StatusResult", "StoredSessionRow",
     "SubagentStatus", "ToolLabel", "ToolLabelKind", "TranscriptMessage", "Usage",
 ]
 

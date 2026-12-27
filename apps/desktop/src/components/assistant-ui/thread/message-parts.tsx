@@ -10,6 +10,7 @@ import { useStore } from '@nanostores/react'
 import { type ComponentProps, type FC, type ReactNode, use, useEffect, useMemo, useRef, useState } from 'react'
 
 import { useSessionView } from '@/app/chat/session-view'
+import { AnswerRain } from '@/app/mercury/answer-rain-layer'
 import { CatalogInstallTool } from '@/components/assistant-ui/catalog-install-tool'
 import { ClarifyTool } from '@/components/assistant-ui/clarify'
 import { ConnectorExecution, ConnectorTool } from '@/components/assistant-ui/connector-tool'
@@ -214,7 +215,7 @@ type TimelineTextPartProps = TextMessagePartProps & { completedAt?: number; time
 const REPLY_CONTENT_CONTAINER_PROPS = { 'data-reply-content': '' } as ComponentProps<'div'>
 
 const TimelineMarkdownText: FC<TimelineTextPartProps> = ({ completedAt, timestamp }) => {
-  const { text } = useMessagePartText()
+  const { status, text } = useMessagePartText()
   const messageId = useAuiState(s => s.message.id)
   // What the agent said between steps is part of the work a finished turn folds away.
   const folded = useTextPartFolded(messageId)
@@ -228,7 +229,10 @@ const TimelineMarkdownText: FC<TimelineTextPartProps> = ({ completedAt, timestam
   return (
     <>
       <TimelineTimestamp className="mb-0.5 block" completedAt={completedAt} timestamp={timestamp} />
-      <MarkdownText containerProps={REPLY_CONTENT_CONTAINER_PROPS} />
+      <div className="relative">
+        <MarkdownText containerProps={REPLY_CONTENT_CONTAINER_PROPS} />
+        <AnswerRain running={status.type === 'running'} />
+      </div>
     </>
   )
 }

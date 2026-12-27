@@ -1,0 +1,5 @@
+.metal-surface {
+  pointer-events: none;
+  position: absolute;
+  max-width: none;
+}

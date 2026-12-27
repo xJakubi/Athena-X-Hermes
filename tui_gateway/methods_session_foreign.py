@@ -10,7 +10,9 @@ method = _registry.method
 def _foreign_list(rid, params):
     from hermes_cli.foreign_sessions_browser import list_foreign_sessions
     try:
-        return _ok(rid, list_foreign_sessions(params.get("source"), params.get("offset", 0), params.get("limit", 25)))
+        with _profile_db(params) as db, _persistence_for(db) as persistence:
+            return _ok(rid, list_foreign_sessions(params.get("source"), params.get("offset", 0), params.get("limit", 25),
+                                                  persistence=None if db is None else persistence))
     except ValueError as exc:
         return _err(rid, -32602, str(exc))
     except OSError:
@@ -41,6 +43,15 @@ def _foreign_preview(rid, params):
 @method("session.foreign.import")
 def _foreign_import(rid, params):
     return _foreign_history_request(rid, params, True)
+
+
+@method("session.subchats")
+def _subchats(rid, params):
+    from hermes_cli.foreign_sessions_browser import list_subchats
+    with _profile_db(params) as db, _persistence_for(db) as persistence:
+        if db is None:
+            return _db_unavailable_error(rid, code=-32000)
+        return _ok(rid, {"subchats": list_subchats(str(params.get("session_id") or ""), persistence)})
 
 
 def register(server):

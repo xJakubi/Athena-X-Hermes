@@ -7,8 +7,6 @@ import { $connection } from '@/store/session'
 
 import { GeneratedImage } from './generated-image-result'
 
-vi.mock('./image-generation-placeholder', () => ({ DiffusionCanvas: () => null }))
-
 const paths = { first: '/geometry/first.svg', second: '/geometry/second.svg' }
 const data = 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="800" height="800"/>'
 let reads: Array<{ resolve: (value: string) => void; reject: (error: Error) => void }>

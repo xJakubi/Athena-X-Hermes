@@ -476,7 +476,24 @@ _SUBAGENT_FIELDS = (
 )
 
 
-def _subagent_payload(event_type: str, name: str | None, preview, kw: dict, *, show_reasoning: bool) -> dict:
+_WORK_TEXT_MAX = 1200
+
+
+def _subagent_work(args) -> dict:
+    """What a child's file tool is on: the whole path (the preview has only its last part), the line it starts at, and
+    the start of what it writes, so a client can show the work itself."""
+    if not isinstance(args, dict) or not isinstance(path := args.get("path"), str) or not path:
+        return {}
+    work: dict = {"tool_path": path}
+    if isinstance(line := args.get("offset"), int) and line > 0:
+        work["tool_line"] = line
+    written = next((args[key] for key in ("new_string", "content") if isinstance(args.get(key), str)), "")
+    return {**work, "tool_text": written[:_WORK_TEXT_MAX]} if written.strip() else work
+
+
+def _subagent_payload(
+    event_type: str, name: str | None, preview, kw: dict, *, show_reasoning: bool, args: dict | None = None,
+) -> dict:
     payload = {"goal": str(kw.get("goal") or ""), "task_count": int(kw.get("task_count") or 1), "task_index": int(kw.get("task_index") or 0)}
     source = {**kw, "tool_name": name, "text": preview}
     for key, present, coerce in _SUBAGENT_FIELDS:
@@ -491,11 +508,12 @@ def _subagent_payload(event_type: str, name: str | None, preview, kw: dict, *, s
     if preview and event_type == "subagent.tool":
         payload["tool_preview"] = str(preview)
         payload["text"] = str(preview)
-    return payload
+    return payload | _subagent_work(args) if event_type == "subagent.tool" else payload
 
 
-def _progress_subagent(sid: str, name: str, preview, kw, event_type):
-    payload = _subagent_payload(event_type, name, preview, kw, show_reasoning=bool(_session_show_reasoning(sid)))
+def _progress_subagent(sid: str, name: str, preview, kw, event_type, args=None):
+    payload = _subagent_payload(
+        event_type, name, preview, kw, show_reasoning=bool(_session_show_reasoning(sid)), args=args)
     # subagent.text is the child's per-token reply, relayed solely to feed a watch window's live mirror
     # (keyed off the child sid); on the parent it's hundreds of ignored frames, so skip it.
     if event_type != "subagent.text":
@@ -530,7 +548,7 @@ def _on_tool_progress(
     # Subagent lifecycle is application state (Desktop status stack, TUI spawn tree), not
     # tool-progress chrome: it must survive display.tool_progress=off like todo.updated does.
     if event_type.startswith("subagent."):
-        return _progress_subagent(sid, name, preview, _kwargs, event_type)
+        return _progress_subagent(sid, name, preview, _kwargs, event_type, _args)
     # No blanket tool_progress gate here: reasoning.available and moa.* are reasoning
     # content that follow display.show_reasoning in their own handlers.
     handler, requires = _PROGRESS_HANDLERS.get(event_type, (None, None))

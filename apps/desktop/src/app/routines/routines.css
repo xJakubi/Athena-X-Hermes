@@ -454,17 +454,17 @@
 /* The row's View / View error shows while the row is hovered or holds focus (Tab reaches it, and
    reveals it); a touch screen has no hover, so it always shows there. */
 .routines-runs-action > * {
-  opacity: 0;
+  opacity: var(--runs-action-shown, 0);
   transition: opacity var(--portal-motion-fast) var(--portal-ease);
 }
 
-.routines-runs-row:is(:hover, :focus-within, :has(+ .routines-runs-reason)) .routines-runs-action > * {
-  opacity: 1;
+.routines-runs-row:is(:hover, :focus-within, :has(+ .routines-runs-reason)) .routines-runs-action {
+  --runs-action-shown: 1;
 }
 
 @media (hover: none), (pointer: coarse) {
-  .routines-runs-action > * {
-    opacity: 1;
+  .routines-runs-action {
+    --runs-action-shown: 1;
   }
 }
 

@@ -573,6 +573,22 @@ def _has_compressed_summary_metadata(message: Any) -> bool:
     return isinstance(message, dict) and bool(message.get(COMPRESSED_SUMMARY_METADATA_KEY))
 
 
+# User-role rows Hermes wrote itself, recognized by content (the store drops metadata): whole texts, and openings.
+SYNTHETIC_USER_TEXTS = frozenset({
+    COMPRESSION_CONTINUATION_USER_CONTENT, _LEGACY_COMPRESSION_CONTINUATION_USER_CONTENT,
+    MAX_ITERATIONS_SUMMARY_REQUEST, _CODEX_INCOMPLETE_NUDGE, _CODEX_ACK_CONTINUATION_NUDGE,
+    _DEGENERATE_FINAL_NUDGE, _DROPPED_TOOLCALL_NUDGE_CONTENT, _EMPTY_TOOL_RESPONSE_NUDGE,
+    _LENGTH_CONTINUATION_NETWORK_STUB, _LEGACY_LENGTH_CONTINUATION_NETWORK_STUB,
+    _LENGTH_CONTINUATION_OUTPUT_LIMIT,
+})
+SYNTHETIC_USER_PREFIXES = (
+    _BACKGROUND_PROCESS_NOTIFICATION_PREFIX, HOOK_WAKE_PREFIX, TODO_INJECTION_HEADER + "\n",
+    _LENGTH_CONTINUATION_DROPPED_TOOLS_PREFIX,
+)
+#: What every handoff summary opens with, for rows older than the ``_compressed_summary`` column.
+SUMMARY_OPENINGS = (_HANDOFF_MARKER_PREFIX, LEGACY_SUMMARY_PREFIX)
+
+
 def _is_synthetic_compression_user_turn(message: Any) -> bool:
     """Recognize internal user-role rows by content marker (the store drops metadata)."""
     if not isinstance(message, dict) or message.get("role") != "user":
@@ -580,16 +596,7 @@ def _is_synthetic_compression_user_turn(message: Any) -> bool:
     if _is_context_summary_message(message):
         return True
     text = _content_text_for_contains(message.get("content")).strip()
-    return text in {
-        COMPRESSION_CONTINUATION_USER_CONTENT, _LEGACY_COMPRESSION_CONTINUATION_USER_CONTENT,
-        MAX_ITERATIONS_SUMMARY_REQUEST, _CODEX_INCOMPLETE_NUDGE, _CODEX_ACK_CONTINUATION_NUDGE,
-        _DEGENERATE_FINAL_NUDGE, _DROPPED_TOOLCALL_NUDGE_CONTENT, _EMPTY_TOOL_RESPONSE_NUDGE,
-        _LENGTH_CONTINUATION_NETWORK_STUB, _LEGACY_LENGTH_CONTINUATION_NETWORK_STUB,
-        _LENGTH_CONTINUATION_OUTPUT_LIMIT,
-    } or text.startswith((
-        _BACKGROUND_PROCESS_NOTIFICATION_PREFIX, HOOK_WAKE_PREFIX, TODO_INJECTION_HEADER + "\n",
-        _LENGTH_CONTINUATION_DROPPED_TOOLS_PREFIX,
-    ))
+    return text in SYNTHETIC_USER_TEXTS or text.startswith(SYNTHETIC_USER_PREFIXES)
 
 
 def _is_context_summary_message(message: Any) -> bool:

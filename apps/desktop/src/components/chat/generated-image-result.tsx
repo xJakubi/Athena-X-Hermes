@@ -1,11 +1,11 @@
 'use client'
 
 import { useStore } from '@nanostores/react'
-import { type FC, useState } from 'react'
+import { type FC, useCallback, useRef, useState } from 'react'
 
 import { useSessionView } from '@/app/chat/session-view'
 import { resolveSessionOwner } from '@/app/session/hooks/use-session-actions/utils'
-import { DiffusionCanvas } from '@/components/chat/image-generation-placeholder'
+import { ImageInTheMaking, isClearing } from '@/components/chat/image-in-the-making'
 import { ImageActionButton, ImageLightbox } from '@/components/chat/zoomable-image'
 import { useImageDownload } from '@/hooks/use-image-download'
 import { useMediaImage } from '@/hooks/use-media-image'
@@ -71,8 +71,13 @@ export const GeneratedImage: FC<{ aspectRatio?: string; result?: unknown }> = ({
     preservePendingFrame: true
   })
 
-  const { src, loaded, failed } = media
-  const [canvasGone, setCanvasGone] = useState<string | null>(null)
+  const { key, src, loaded, failed } = media
+  const shown = useRef<HTMLImageElement | null>(null)
+  // Only a picture that was waited for here comes out from behind the glass; one from the history is just there.
+  const glassId = image ? key : null
+  const [awaited] = useState(() => pending || isClearing(glassId))
+  const [glassGone, setGlassGone] = useState<string | null>(null)
+  const onGlassDone = useCallback(() => setGlassGone(key), [key])
   const [lightboxOpen, setLightboxOpen] = useState<string | null>(null)
   const { download, saving } = useImageDownload(src)
   const view = useSessionView()
@@ -128,13 +133,8 @@ export const GeneratedImage: FC<{ aspectRatio?: string; result?: unknown }> = ({
         role={pending ? 'status' : undefined}
         style={media.frameStyle}
       >
-        {canvasGone !== media.key && (
-          <div
-            className={cn('absolute inset-0 transition-opacity duration-500 ease-out', loaded && 'opacity-0')}
-            onTransitionEnd={() => loaded && setCanvasGone(media.key)}
-          >
-            <DiffusionCanvas />
-          </div>
+        {awaited && glassGone !== key && (
+          <ImageInTheMaking id={glassId} image={shown} loaded={loaded} onDone={onGlassDone} />
         )}
         {src && (
           <button
@@ -152,6 +152,7 @@ export const GeneratedImage: FC<{ aspectRatio?: string; result?: unknown }> = ({
               draggable={false}
               onError={media.onError}
               onLoad={event => media.onLoad(event.currentTarget)}
+              ref={shown}
               src={src}
             />
           </button>

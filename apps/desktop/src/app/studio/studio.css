@@ -1,0 +1,545 @@
+/* The Studio look (themes/studio.ts), loaded after the redesign's own stylesheets. Colour seeds come from
+   the theme; this file holds what a palette cannot say: the accent, type, artwork, grain, the logo, the
+   rail's icons and the clock. */
+@font-face {
+  font-family: 'Geist';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('../../fonts/Geist.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Geist Mono';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('../../fonts/GeistMono.woff2') format('woff2');
+}
+
+:root {
+  /* A damped spring, sampled: about 16% overshoot, settled by 0.7s. */
+  --studio-spring: linear(
+    0,
+    0.009,
+    0.035 2.1%,
+    0.141,
+    0.281 6.7%,
+    0.723 12.9%,
+    0.938 16.7%,
+    1.017,
+    1.077,
+    1.121,
+    1.149 24.3%,
+    1.159,
+    1.163,
+    1.161,
+    1.154 29.9%,
+    1.129 32.8%,
+    1.051 39.6%,
+    1.017 43.1%,
+    0.991,
+    0.977 51%,
+    0.974 53.8%,
+    0.975 57.1%,
+    0.997 69.8%,
+    1.003 76.9%,
+    1.004 83.8%,
+    1
+  );
+}
+
+:root[data-shell='portal']:is([data-hermes-theme='studio'], [data-hermes-theme^='studio-accent-']) {
+  --portal-font-display: var(--dt-font-chosen, 'Geist'), var(--dt-font-sans);
+  --portal-font-body: var(--dt-font-chosen, 'Geist'), var(--dt-font-sans);
+  --portal-font-mono: 'Geist Mono', var(--dt-font-mono);
+  --portal-font-signal: var(--dt-font-chosen, 'Geist Mono'), var(--dt-font-mono);
+  --portal-weight-display: 500;
+  --portal-weight-regular: 400;
+  --portal-weight-medium: 500;
+  --portal-weight-semibold: 600;
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --portal-tracking-title: -0.04em;
+  --portal-tracking-overview: -0.04em;
+  --portal-tracking-display: -0.035em;
+  --portal-tracking-ui: -0.006em;
+
+  /* The window is a shade above the stage, so the stage reads as the lit set. */
+  --portal-skin-window: #0c0c0e;
+  --portal-composer-fill: #101012;
+  --portal-surface-card: #0f0f11;
+  --portal-settings-card: #0f0f11;
+  --portal-surface-collection: #0f0f11;
+  --portal-status-bar-rest-opacity: 1;
+  --portal-spectrum-red: #cfd3dc;
+  --portal-spectrum-yellow: #4a4a52;
+  --portal-orb-mask-blue: var(--portal-raw-accent);
+}
+
+/* Barely round, everywhere: one corner for surfaces, a smaller one for what sits inside them. Dots and faces stay round. */
+:root {
+  --studio-corner: 4px;
+}
+
+:root[data-shell='portal']:is([data-hermes-theme='studio'], [data-hermes-theme^='studio-accent-']) {
+  --radius: 4px;
+  /* Tailwind's rounded-* steps are built from this: lg becomes 4px, sm and md less. */
+  --radius-scalar: 0.333;
+  --portal-radius-card: 3px;
+  --portal-radius-tile: 4px;
+  --portal-radius-sheet-card: 4px;
+  --portal-radius-surface: 3px;
+  --portal-radius-floating: 4px;
+  --portal-radius-panel: 4px;
+  --portal-radius-composer: 4px;
+  --portal-radius-composer-control: 3px;
+  --portal-radius-frame: 4px;
+  --portal-radius-settings-link: 4px;
+  --portal-radius-settings-nav-row: 3px;
+  --portal-sidebar-agent-radius: 3px;
+  --portal-sidebar-count-radius: 3px;
+  --portal-sidebar-machine-radius: 4px;
+  --portal-sidebar-popover-radius: 4px;
+}
+
+:root[data-shell='portal']:is([data-hermes-theme='studio'], [data-hermes-theme^='studio-accent-'])
+  :is(.rounded-xl, .rounded-2xl, .rounded-3xl, .rounded-4xl) {
+  border-radius: var(--studio-corner);
+}
+
+:root[data-shell='portal']:is([data-hermes-theme='studio'], [data-hermes-theme^='studio-accent-']) .portal-nav-row {
+  border-radius: 3px;
+}
+
+:root[data-shell='portal']:is([data-hermes-theme='studio'], [data-hermes-theme^='studio-accent-'])
+  [data-slot='status-drawer-toggle'] {
+  border-radius: 3px;
+}
+
+/* Ice, unless another accent was picked in Appearance. */
+:root[data-shell='portal']:is([data-hermes-theme='studio'], [data-hermes-theme^='studio-accent-']):not([data-portal-accent]) {
+  --portal-raw-accent: #6ea8ff;
+  --portal-raw-accent-on: #05080f;
+  --portal-raw-accent-ink-dark: #6ea8ff;
+}
+
+/* Film grain over the whole window. One static layer: nothing under it repaints for it. */
+:root:is([data-hermes-theme='studio'], [data-hermes-theme^='studio-accent-'])::after {
+  position: fixed;
+  z-index: 2147483647;
+  inset: 0;
+  background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .9 -.25'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  content: '';
+  opacity: 0.07;
+  pointer-events: none;
+}
+
+/* ── An empty chat ─────────────────────────────────────────────────────────────────────────── */
+.studio-welcome {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.living-drop {
+  position: absolute;
+  inset: 4cqh 0 auto;
+  height: min(58cqh, 30rem);
+}
+
+.studio-welcome :is(h2, p) {
+  position: absolute;
+  inset-inline: 1.5rem;
+  margin: 0;
+  text-align: center;
+}
+
+.studio-welcome h2 {
+  inset-block-start: calc(min(62cqh, 30rem + 4cqh) + 0.5rem);
+  color: var(--portal-text-primary);
+  font-family: var(--portal-font-display);
+  font-size: clamp(1.625rem, 4.2cqw, 2.625rem);
+  font-weight: 600;
+  letter-spacing: -0.045em;
+  line-height: 1.1;
+  text-wrap: balance;
+}
+
+.studio-welcome p {
+  inset-block-start: calc(min(62cqh, 30rem + 4cqh) + 4rem);
+  color: var(--portal-text-secondary);
+  font-size: 0.9375rem;
+}
+
+/* The composer keeps one place, empty or not, so sending never moves it. */
+:root[data-shell='portal']
+  [data-chat-surface][data-chat-landing='true']
+  [data-slot='composer-dock'][data-redesigned-composer][data-redesigned-composer]:not([data-popped-out]) {
+  top: auto;
+  bottom: 0;
+  width: calc(var(--portal-conversation-column) + 10px);
+  padding-top: var(--portal-composer-dock-fade);
+  padding-bottom: var(--portal-composer-dock-floor);
+  translate: -50% 0;
+}
+
+:root[data-shell='portal'] [data-chat-surface][data-chat-landing='true'] .discovery-landing-greeting {
+  display: none;
+}
+
+/* No transcript to hide under the composer yet, so its floor lets the chrome through. */
+:root[data-shell='portal']
+  [data-chat-surface][data-chat-empty]
+  [data-slot='composer-dock'][data-redesigned-composer][data-redesigned-composer]::before {
+  content: none;
+}
+
+/* ── The logo ──────────────────────────────────────────────────────────────────────────────── */
+:root[data-shell='portal'] .portal-nav-header:has(.studio-logo) {
+  --mark: calc(4.25rem + 3.5rem * var(--nav-p));
+  height: calc(var(--mark) * 0.86);
+  margin-bottom: 0.5rem;
+  padding-inline-start: 0;
+}
+
+/* The only visible way to search, so it stays; out of the row, or it would push him off the middle. */
+:root[data-shell='portal'] .portal-nav-header:has(.studio-logo) .portal-nav-search-btn {
+  position: absolute;
+  inset-block-start: calc(50% - 0.875rem);
+  inset-inline-end: 0;
+}
+
+:root[data-shell='portal'] :is(button, span).portal-nav-wing-badge:has(.studio-logo) {
+  width: var(--mark);
+  height: var(--mark);
+  flex: none;
+  margin-inline: auto;
+  background: none;
+}
+
+.studio-logo {
+  position: absolute;
+  inset: 0;
+  display: block;
+  color: var(--portal-text-primary, currentcolor);
+}
+
+.studio-logo > * {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.studio-logo-eye {
+  fill: #6ea8ff;
+}
+
+/* The canvas draws the same mark and moves it. */
+.studio-logo[data-live] > svg {
+  visibility: hidden;
+}
+
+/* ── Icons ─────────────────────────────────────────────────────────────────────────────────── */
+.studio-icon {
+  width: calc(var(--nav-glyph-size, 16px) + 2px);
+  height: calc(var(--nav-glyph-size, 16px) + 2px);
+  flex: none;
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.6;
+}
+
+.studio-icon * {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 0.7s var(--studio-spring);
+}
+
+.studio-icon :is(.a-orbit, .a-hand) {
+  transform-box: view-box;
+  transform-origin: 12px 12px;
+}
+
+.studio-icon :is(.a-swing, .a-clapper) {
+  transform-box: view-box;
+  transform-origin: 12px 6px;
+}
+
+.portal-nav-row:is(:hover, :focus-visible) .studio-icon {
+  & .a-dot {
+    transform: translateY(-2.5px);
+  }
+
+  & .a-dot-2 {
+    transition-delay: 0.06s;
+  }
+
+  & .a-dot-3 {
+    transition-delay: 0.12s;
+  }
+
+  & .a-orbit {
+    transform: rotate(120deg);
+  }
+
+  & .a-link-left {
+    transform: translateX(1.6px);
+  }
+
+  & .a-link-right {
+    transform: translateX(-1.6px);
+  }
+
+  & .a-link-bar {
+    transform: scaleX(0.6);
+  }
+
+  & .a-tile {
+    transform: translate(1px, -1px) rotate(45deg) scale(0.92);
+  }
+
+  & .a-book {
+    transform: translateX(1.5px) rotate(12deg);
+  }
+
+  & .a-hand {
+    transform: rotate(360deg);
+  }
+
+  & .a-drop {
+    transform: translateY(3px);
+  }
+
+  & .a-sun {
+    transform: translate(3px, -2px) scale(1.2);
+  }
+
+  & .a-hill {
+    transform: translateY(-1.5px);
+  }
+
+  & .a-head {
+    transform: translateY(-1.5px);
+  }
+
+  & .a-body {
+    transform: scaleX(1.12);
+  }
+
+  & .a-swing {
+    transform: rotate(14deg);
+  }
+
+  & .a-clapper {
+    transform: rotate(-16deg);
+  }
+
+  & .a-knob {
+    transform: translateX(7px);
+  }
+
+  & .a-knob-2 {
+    transform: translateX(-7px);
+  }
+}
+
+/* The page you are on is lit. */
+.portal-nav-row:is([aria-current], [data-active='true']) .studio-icon {
+  color: var(--portal-text-brand);
+}
+
+/* ── The bottom bar: one strip, one size of type. Its upper edge over each limit is what is left ── */
+:root[data-shell='portal']:is([data-hermes-theme='studio'], [data-hermes-theme^='studio-accent-']) {
+  --portal-status-bar-floor: 0.375rem;
+  --portal-status-bar-gap: 0rem;
+  --portal-status-bar-height: 1.75rem;
+}
+
+:root[data-shell='portal']:is([data-hermes-theme='studio'], [data-hermes-theme^='studio-accent-'])
+  [data-slot='portal-status-bar'] {
+  color: var(--portal-text-secondary);
+  font: 500 0.75rem / 1 var(--portal-font-mono);
+  font-variant-numeric: tabular-nums;
+  white-space: pre;
+}
+
+:root[data-shell='portal']:is([data-hermes-theme='studio'], [data-hermes-theme^='studio-accent-'])
+  :is([data-slot='portal-status-bar-chip'] > *, [data-slot='portal-status-bar-toggle']) {
+  padding: 3px 0.875rem 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  transition: color 0.15s;
+}
+
+:root[data-shell='portal']:is([data-hermes-theme='studio'], [data-hermes-theme^='studio-accent-'])
+  :is([data-slot='portal-status-bar-chip'] > *, [data-slot='portal-status-bar-toggle']):is(
+    :hover,
+    [data-state='open']
+  ) {
+  color: var(--portal-text-primary);
+}
+
+:root[data-shell='portal']:is([data-hermes-theme='studio'], [data-hermes-theme^='studio-accent-'])
+  [data-slot='portal-status-bar-chip']
+  > .approval-mode-off {
+  background: none;
+  color: var(--portal-status-attention);
+}
+
+/* Words carry the folder and the approvals; the warning keeps a light of its own. */
+[data-slot='portal-status-bar-chip']:is([data-status-item='workspace-cwd'], [data-status-item='approval-mode']) svg {
+  display: none;
+}
+
+[data-slot='portal-status-bar-chip'] > .approval-mode-off::before {
+  width: 0.375rem;
+  height: 0.375rem;
+  margin-inline-end: 0.25rem;
+  background: currentcolor;
+  border-radius: 50%;
+  box-shadow: 0 0 0.5rem currentcolor;
+  content: '';
+}
+
+/* On its own, "Off" does not say what is off. */
+[data-slot='portal-status-bar-chip'] > .approval-mode-off > span {
+  text-transform: lowercase;
+}
+
+[data-slot='portal-status-bar-chip'] > .approval-mode-off > span::before {
+  content: 'Approvals ';
+  text-transform: none;
+}
+
+.plan-gauges {
+  display: flex;
+  flex: none;
+  height: 100%;
+}
+
+.plan-gauge {
+  --gauge: var(--portal-text-brand);
+  position: relative;
+  display: flex;
+  min-width: 9rem;
+  height: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 3px 0.875rem 0;
+  cursor: pointer;
+  transition: color 0.15s;
+}
+
+.plan-gauge[data-stale] {
+  opacity: 0.55;
+}
+
+.plan-gauge:hover {
+  color: var(--portal-text-primary);
+}
+
+.plan-gauge:focus-visible {
+  border-radius: var(--studio-corner);
+  outline: 2px solid var(--portal-text-brand);
+}
+
+.plan-gauge[data-state='warning'] {
+  --gauge: var(--ui-yellow);
+}
+
+.plan-gauge[data-state='critical'] {
+  --gauge: var(--ui-red);
+}
+
+.plan-gauge-left {
+  color: var(--portal-text-primary);
+}
+
+.plan-gauge:not([data-state='ok']) .plan-gauge-left {
+  color: var(--gauge);
+}
+
+.plan-gauge-stream {
+  position: absolute;
+  inset: 0 3px auto;
+  height: 3px;
+  background: rgb(255 255 255 / 0.11);
+  border-radius: 2px;
+}
+
+/* A light waits outside the stream and runs along it once when the pointer arrives. */
+.plan-gauge-stream::before {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(var(--left) * 100%);
+  background:
+    linear-gradient(90deg, transparent 35%, var(--gauge) 50%, transparent 65%) 160% 0 / 300% 100% no-repeat,
+    linear-gradient(90deg, #8d93a3, #fff 60%, var(--gauge));
+  border-radius: inherit;
+  box-shadow: 0 3px 0.75rem color-mix(in srgb, var(--gauge) 22%, transparent);
+  content: '';
+  transition: width 0.9s var(--studio-spring);
+}
+
+.plan-gauge:is(:hover, :focus-visible) .plan-gauge-stream::before {
+  background-position:
+    -60% 0,
+    0 0;
+  transition:
+    background-position 0.8s ease-out,
+    width 0.9s var(--studio-spring);
+}
+
+.plan-gauge-tip {
+  display: grid;
+}
+
+@media (max-width: 900px) {
+  .plan-gauge {
+    min-width: 0;
+  }
+}
+
+.studio-clock {
+  display: flex;
+  flex: none;
+  height: 100%;
+  align-items: center;
+  overflow: hidden;
+  padding: 3px 0.25rem 0 0.875rem;
+  color: var(--portal-text-primary);
+}
+
+.studio-clock-date {
+  margin-inline-end: 0.75rem;
+  color: var(--portal-text-secondary);
+}
+
+.studio-clock-digit {
+  display: inline-block;
+  animation: studio-roll 0.5s var(--studio-spring);
+}
+
+@keyframes studio-roll {
+  from {
+    opacity: 0;
+    transform: translateY(-70%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .studio-icon *,
+  .studio-clock-digit {
+    animation: none;
+    transition: none;
+  }
+}

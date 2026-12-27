@@ -176,6 +176,8 @@ it('applies nav preferences to the rail’s core destinations as classic does to
       en.profiles.title,
       'Board',
       en.simplifiedAgents.library,
+      'Images',
+      'Profile',
       // Connections and Hermes Market both host setup surfaces; Hermes Market is never hidden.
       'Connections',
       'Hermes Market',
@@ -185,6 +187,8 @@ it('applies nav preferences to the rail’s core destinations as classic does to
     expect(railLabels()).toEqual([
       en.simplifiedAgents.chats,
       en.profiles.title,
+      'Images',
+      'Profile',
       'Connections',
       'Hermes Market',
       en.simplifiedAgents.library,

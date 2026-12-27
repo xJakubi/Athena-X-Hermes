@@ -8,8 +8,8 @@ import { FileTypeIcon } from '@/components/ui/file-type-icon'
 import { PixelIcon } from '@/components/ui/pixel-icon'
 import { ProfileGlyph } from '@/components/ui/profile-glyph'
 import { ToolIcon } from '@/components/ui/tool-icon'
+import { AGENT_PLACES, placeIndex } from '@/lib/agent-places'
 import { PIXEL_ICONS, type PixelIconName } from '@/lib/pixel-icon-registry'
-import { PORTAL_AGENT_MASKS } from '@/lib/portal-profile-color'
 import { profileColor } from '@/lib/profile-color'
 
 import type { GalleryEntry } from './types'
@@ -65,16 +65,15 @@ export const ICONS: readonly GalleryEntry[] = [
   {
     title: 'AgentMark',
     source: 'components/ui/agent-mark.tsx',
-    use: "An agent's circular cyanotype artwork orb tinted with one of Figma's 8 theme color masks (normal or inverted).",
+    use: 'The place that stands for an agent: its own subject, colour and outline.',
     group: 'icons',
     covers: ['components/ui/agent-orb.tsx', 'components/ui/agent-orb-picker.tsx', 'components/ui/figma-agent-icon.tsx'],
     examples: [
-      { label: 'default (blue)', render: () => <AgentMark fallback={null} profile="default" size={32} /> },
-      ...PORTAL_AGENT_MASKS.map((mask, idx) => ({
-        label: mask.label,
-        render: () => <AgentOrb color={mask.hue} index={30 + idx * 17} size={32} />
+      { label: 'default', render: () => <AgentMark fallback={null} profile="default" size={32} /> },
+      ...AGENT_PLACES.map(({ id, name }) => ({
+        label: name,
+        render: () => <AgentOrb index={placeIndex(id)} size={32} />
       })),
-      { label: 'inverted', render: () => <AgentOrb color="#0000f2" index={30} inverted size={32} /> },
       {
         label: 'FigmaAgentIcon outline',
         render: () => <FigmaAgentIcon color={profileColor('research')} size={32} variant="outline" />
