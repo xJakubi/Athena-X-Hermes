@@ -1,7 +1,8 @@
 import './local-server.css'
 
 import type { LocalServer } from '@hermes/shared'
-import type { CSSProperties, SyntheticEvent } from 'react'
+import { useStore } from '@nanostores/react'
+import type { CSSProperties, ReactNode, SyntheticEvent } from 'react'
 
 import {
   DropdownMenuItem,
@@ -13,8 +14,9 @@ import {
 import { Tip } from '@/components/ui/tooltip'
 
 import {
+  $localServers,
   $serverSetup,
-  keyOf,
+  freeName,
   nextStep,
   portHere,
   pressServer,
@@ -22,6 +24,7 @@ import {
   useLocalServer,
   useServerInBox
 } from './local-server'
+import { $ownPresses, type OwnEngine, ownModel, usePressOwnModel } from './own-model'
 
 const HINTS: Record<LocalServer['state'], string> = {
   failed: 'It did not start. Try again',
@@ -63,25 +66,14 @@ const face = (server: LocalServer) => ({
 // The row around the button picks the model and closes the list; the button must do neither.
 const keep = (event: SyntheticEvent) => event.stopPropagation()
 
-interface LocalModel {
-  /** What the window for the start command calls it. */
-  label: string
-  provider: string
-  /** The model's address; only one on this computer can be started. */
-  url?: null | string
+interface SwitchProps {
+  /** Outside a list the button is a stop of the tab key; in a row the model's options offer it instead. */
+  inRow: boolean
+  onPress: (server?: LocalServer) => void
+  server?: LocalServer
 }
 
-const setUp = ({ label, provider, url }: LocalModel, server?: LocalServer) =>
-  $serverSetup.set({ label, name: server?.name ?? keyOf(provider), url: server?.url ?? url ?? '' })
-
-/** Start and stop in the row of a model that runs on this computer; "Set up" while nobody said how it starts. */
-export function LocalServerButton({ onSetUp, ...model }: LocalModel & { onSetUp?: () => void }) {
-  const server = useLocalServer(model.provider, model.url)
-
-  if (!server && !portHere(model.url)) {
-    return null
-  }
-
+function Switch({ inRow, onPress, server }: SwitchProps) {
   const hint = server ? server.error || HINTS[server.state] : 'Give this model a start and stop button'
 
   return (
@@ -92,18 +84,12 @@ export function LocalServerButton({ onSetUp, ...model }: LocalModel & { onSetUp?
         onClick={event => {
           event.preventDefault()
           event.stopPropagation()
-
-          if (server) {
-            void pressServer(server)
-          } else {
-            setUp(model)
-            onSetUp?.()
-          }
+          onPress(server)
         }}
         onKeyDown={keep}
         onPointerDown={keep}
         onPointerUp={keep}
-        tabIndex={onSetUp ? -1 : undefined}
+        tabIndex={inRow ? -1 : undefined}
         type="button"
       >
         {server ? <Face server={server} /> : 'Set up'}
@@ -112,34 +98,88 @@ export function LocalServerButton({ onSetUp, ...model }: LocalModel & { onSetUp?
   )
 }
 
-/** The same switch as the first lines of the model's options, where the arrow keys reach it. */
-export function LocalServerOption({ onSetUp, ...model }: LocalModel & { onSetUp: () => void }) {
-  const server = useLocalServer(model.provider, model.url)
+function SwitchItem({ onPress, server }: { onPress: (server: LocalServer) => void; server: LocalServer }) {
+  return (
+    <DropdownMenuItem
+      className={dropdownMenuRow}
+      disabled={!nextStep(server)}
+      onSelect={event => {
+        event.preventDefault()
+        onPress(server)
+      }}
+    >
+      {STATES[server.state]}
+      <span {...face(server)} className="local-server ml-auto">
+        <Face server={server} />
+      </span>
+    </DropdownMenuItem>
+  )
+}
+
+function Section({ children }: { children: ReactNode }) {
+  return (
+    <>
+      <DropdownMenuLabel className={dropdownMenuSectionLabel} data-model-picker-heading="true">
+        On this computer
+      </DropdownMenuLabel>
+      {children}
+      <DropdownMenuSeparator className="mx-0" />
+    </>
+  )
+}
+
+interface LocalModel {
+  /** What the window for the start command calls it. */
+  label: string
+  model: string
+  provider: string
+  /** The model's address; only one on this computer can be started. */
+  url?: null | string
+}
+
+const setUp = ({ label, model, provider, url }: LocalModel, server?: LocalServer) =>
+  $serverSetup.set({
+    label,
+    model,
+    name: server?.name ?? freeName($localServers.get(), provider, url),
+    url: server?.url ?? url ?? ''
+  })
+
+/** Start and stop in the row of a model that runs on this computer; "Set up" while nobody said how it starts. */
+export function LocalServerButton({ onSetUp, ...model }: LocalModel & { onSetUp?: () => void }) {
+  const server = useLocalServer(model.provider, model.url, model.model)
 
   if (!server && !portHere(model.url)) {
     return null
   }
 
   return (
-    <>
-      <DropdownMenuLabel className={dropdownMenuSectionLabel} data-model-picker-heading="true">
-        On this computer
-      </DropdownMenuLabel>
-      {server && (
-        <DropdownMenuItem
-          className={dropdownMenuRow}
-          disabled={!nextStep(server)}
-          onSelect={event => {
-            event.preventDefault()
-            void pressServer(server)
-          }}
-        >
-          {STATES[server.state]}
-          <span {...face(server)} className="local-server ml-auto">
-            <Face server={server} />
-          </span>
-        </DropdownMenuItem>
-      )}
+    <Switch
+      inRow={Boolean(onSetUp)}
+      onPress={known => {
+        if (known) {
+          void pressServer(known)
+        } else {
+          setUp(model)
+          onSetUp?.()
+        }
+      }}
+      server={server}
+    />
+  )
+}
+
+/** The same switch as the first lines of the model's options, where the arrow keys reach it. */
+export function LocalServerOption({ onSetUp, ...model }: LocalModel & { onSetUp: () => void }) {
+  const server = useLocalServer(model.provider, model.url, model.model)
+
+  if (!server && !portHere(model.url)) {
+    return null
+  }
+
+  return (
+    <Section>
+      {server && <SwitchItem onPress={known => void pressServer(known)} server={server} />}
       <DropdownMenuItem
         className={dropdownMenuRow}
         onSelect={() => {
@@ -149,9 +189,32 @@ export function LocalServerOption({ onSetUp, ...model }: LocalModel & { onSetUp:
       >
         {server ? 'Change start command' : 'Set up start and stop'}
       </DropdownMenuItem>
-      <DropdownMenuSeparator className="mx-0" />
-    </>
+    </Section>
   )
+}
+
+interface OwnModel {
+  engine: OwnEngine
+  model: string
+}
+
+/** The same button for a model that Hermes downloaded and runs itself: it needs no command. */
+export function OwnModelButton({ engine, model }: OwnModel) {
+  const own = ownModel(engine.status, model, useStore($ownPresses)[model])
+  const press = usePressOwnModel(engine.owner)
+
+  return own ? <Switch inRow onPress={() => press(own)} server={own} /> : null
+}
+
+export function OwnModelOption({ engine, model }: OwnModel) {
+  const own = ownModel(engine.status, model, useStore($ownPresses)[model])
+  const press = usePressOwnModel(engine.owner)
+
+  return own ? (
+    <Section>
+      <SwitchItem onPress={press} server={own} />
+    </Section>
+  ) : null
 }
 
 /** Beside the model's name in the message box: how far it is, then whether it runs. */

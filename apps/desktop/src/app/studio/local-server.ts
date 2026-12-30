@@ -17,7 +17,7 @@ const RESTING = 15_000
 const TWICE = 900
 
 /** The model whose start command is being asked for; the window for it is open while this is set. */
-export const $serverSetup = atom<{ label: string; name: string; url: string } | null>(null)
+export const $serverSetup = atom<{ label: string; model: string; name: string; url: string } | null>(null)
 
 /** A provider's key in the config; the catalog may name it `custom:<key>`. */
 export const keyOf = (provider: string) => provider.replace(/^custom:/, '')
@@ -35,19 +35,36 @@ export function portHere(url: null | string | undefined): string | undefined {
   }
 }
 
-/** The server behind a provider's row. Two agents may call the same server by different names: its port tells. */
+const plain = (model: string) =>
+  model
+    .trim()
+    .toLowerCase()
+    .replace(/:latest$/, '')
+
+/** The server behind a provider's row. Two agents may call one server by different names, and two servers may use one
+ *  port in turn: there the port and the model together tell. */
 export function serverOf(
   servers: readonly LocalServer[],
   provider: string,
-  url?: null | string
+  url?: null | string,
+  model?: null | string
 ): LocalServer | undefined {
   const key = keyOf(provider)
   const port = portHere(url)
 
   return (
-    (key ? servers.find(server => server.name === key) : undefined) ??
-    (port ? servers.find(server => portHere(server.url) === port) : undefined)
+    servers.find(server => key && server.name === key && (!port || portHere(server.url) === port)) ??
+    servers.find(server => port && portHere(server.url) === port && model && server.models.includes(plain(model)))
   )
+}
+
+/** A name for a new server: the provider's key, unless another agent's provider of that name has a different port. */
+export function freeName(servers: readonly LocalServer[], provider: string, url?: null | string): string {
+  const key = keyOf(provider)
+  const port = portHere(url)
+  const taken = servers.some(server => server.name === key && portHere(server.url) !== port)
+
+  return taken && port ? `${key}-${port}` : key
 }
 
 export const isMoving = (server: LocalServer) => server.state === 'starting' || server.state === 'stopping'
@@ -244,12 +261,18 @@ export function useServerInBox(provider: string): LocalServer | undefined {
   return useLocalServer(provider)
 }
 
-export function useLocalServer(provider: string, url?: null | string): LocalServer | undefined {
-  return serverOf(useStore($localServers), provider, url)
+export function useLocalServer(provider: string, url?: null | string, model?: null | string): LocalServer | undefined {
+  return serverOf(useStore($localServers), provider, url, model)
 }
 
 /** Keeps how a server is started; without a start command it is forgotten. Throws with words that can be shown. */
-export async function saveServer(server: { name: string; start: string; stop: string; url: string }): Promise<void> {
+export async function saveServer(server: {
+  model: string
+  name: string
+  start: string
+  stop: string
+  url: string
+}): Promise<void> {
   const gateway = $gateway.get()
 
   if (!gateway) {

@@ -1090,6 +1090,34 @@ def local_models_eject(body: ModelEjectBody):
     return {"ok": True}
 
 
+@router.post("/api/local-models/load")
+def local_models_load(body: ModelEjectBody, profile: Optional[str] = None):
+    """Bring a downloaded model into memory now, instead of with its first message; the engine is turned on for it.
+    Answers when the engine has taken the order: ``loading`` in /status counts the rest. Sync def: starting the engine blocks."""
+    model_id = body.model_id
+    if model_id not in bootstrap.staged_model_ids():
+        raise HTTPException(status_code=404, detail=f"{model_id} is not downloaded")
+    try:
+        with _config_profile_scope(profile), _server_control():
+            if off := _state_endpoint() is None:
+                config_write_allowed_or_409("change the local server state")
+            _ensure_server({}, config_mod.load_config(), model_id,
+                           fail_detail=_SERVER_START_FAILED, skip_msg="load rescan check skipped")
+            if off:
+                _set_runtime_enabled(True)
+    except binaries.BinaryResolutionError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+    if (endpoint := _state_endpoint()) is None:
+        raise HTTPException(status_code=502, detail=_SERVER_START_FAILED)
+    _quiet(load_progress.get_loading_progress, {})  # listens from the first percent on
+    with _http_error(502):
+        if model_id not in _loaded_models(endpoint)[0]:
+            _router_request(endpoint, "/models/load", timeout=600, payload={"model": model_id})
+    return {"ok": True}
+
+
 @router.post("/api/local-models/activate")
 async def local_models_activate(body: ModelActivateBody, profile: Optional[str] = None):
     """Make a downloaded model the default for new chats: a config write via the same machinery as

@@ -222,7 +222,7 @@ function RedesignCustomEndpoints({
                     </div>
                   </button>
                   <div className="flex items-center gap-2 sm:justify-end">
-                    <LocalServerButton label={endpoint.name} provider={endpoint.id} url={endpoint.base_url} />
+                    <LocalServerButton label={endpoint.name} model={endpoint.model} provider={endpoint.id} url={endpoint.base_url} />
                     <Button
                       disabled={endpoint.is_current || activating === endpoint.id}
                       onClick={() => onActivate(endpoint)}
@@ -719,7 +719,7 @@ export function CustomEndpointsSettings({
                     </div>
                   </button>
                   <div className="flex items-center gap-2 sm:justify-end">
-                    <LocalServerButton label={endpoint.name} provider={endpoint.id} url={endpoint.base_url} />
+                    <LocalServerButton label={endpoint.name} model={endpoint.model} provider={endpoint.id} url={endpoint.base_url} />
                     <Button
                       disabled={endpoint.is_current || activating === endpoint.id}
                       onClick={() => void handleActivate(endpoint)}

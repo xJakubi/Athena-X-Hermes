@@ -258,3 +258,92 @@ def test_nonsense_and_forbidden_commands_are_not_saved(machine, tmp_path, given)
     with pytest.raises(local_servers.LocalServerError):
         local_servers.save(*given)
     assert (tmp_path / "config.yaml").read_text(encoding="utf-8") == before
+
+
+TWO = textwrap.dedent("""
+    import http.server, json, sys
+    port, model, key = int(sys.argv[1]), sys.argv[2], sys.argv[3]
+    class Models(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            allowed = not key or self.headers.get("Authorization") == "Bearer " + key
+            self.send_response(200 if allowed else 401); self.end_headers()
+            self.wfile.write(json.dumps({"data": [{"id": model}]}).encode() if allowed else b"{}")
+        def log_message(self, *a): pass
+    http.server.HTTPServer(("127.0.0.1", port), Models).serve_forever()
+""")
+
+
+@pytest.fixture
+def shared_port(tmp_path, monkeypatch):
+    """Two models that use the same address in turn, as two vLLM scripts on port 8000 do."""
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        port = probe.getsockname()[1]
+    script = tmp_path / "two.py"
+    script.write_text(TWO, encoding="utf-8")
+    monkeypatch.setattr(local_servers, "get_default_hermes_root", lambda: tmp_path)
+    monkeypatch.setattr(local_servers, "_seen", {})
+    monkeypatch.setattr(local_servers, "_ready", set())
+    url = f"http://127.0.0.1:{port}/v1"
+
+    def configure(key: str = "", told: str = "", providers: dict | None = None) -> None:
+        servers = {name: {"url": url, "start": line(sys.executable, str(script), str(port), f"org/{name}", key)} for name in ("Old", "New")}
+        known = {name: {"base_url": url, "default_model": f"org/{name}", "api_key": told} for name in servers}
+        config = {"local_servers": servers, "providers": known if providers is None else providers}
+        (tmp_path / "config.yaml").write_text(json.dumps(config), encoding="utf-8")
+
+    configure()
+    yield configure, url
+    configure()
+    for name in ("Old", "New"):
+        local_servers._end(local_servers._marked(local_servers.servers()[name]))
+
+
+def states() -> dict[str, str]:
+    return {one["name"]: one["state"] for one in local_servers.all_status()}
+
+
+@pytest.mark.parametrize(("key", "told"), [("", ""), ("secret", "secret"), ("secret", "")], ids=["open", "with key", "says nothing"])
+def test_two_models_on_one_port_are_told_apart(shared_port, key, told):
+    shared_port[0](key, told)
+    for running, other in (("Old", "New"), ("New", "Old")):
+        local_servers.start(running)
+        wait_until(lambda running=running: states()[running] == "ready", timeout=20)
+        assert states()[other] == "stopped", "the other model shows as running"
+        with pytest.raises(local_servers.LocalServerError, match=f"'{running}' uses the same address"):
+            local_servers.start(other)
+        local_servers.stop(running)
+        wait_until(lambda: set(states().values()) == {"stopped"}, timeout=20)
+
+
+def test_stopping_a_model_never_ends_the_other_one_on_its_port(shared_port):
+    local_servers.start("Old")
+    wait_until(lambda: states()["Old"] == "ready", timeout=20)
+    local_servers.stop("New")
+    assert states()["Old"] == "ready"
+
+
+def test_a_model_nobody_named_belongs_to_the_server_of_its_port(shared_port, tmp_path):
+    """Ollama lists whatever is installed by now, not what it was set up with."""
+    shared_port[0](providers={"Old": {"base_url": shared_port[1], "model": "gone"}, "far": {"base_url": "https://x.example/v1", "model": "org/New"}})
+    local_servers.start("New")
+    wait_until(lambda: local_servers._listeners(local_servers.servers()["New"].port)[0], timeout=20)
+    wait_until(lambda: states()["Old"] == "ready", timeout=20)
+
+
+def test_the_key_goes_to_this_computer_only(tmp_path, monkeypatch):
+    monkeypatch.setattr(local_servers, "get_default_hermes_root", lambda: tmp_path)
+    provider = {"api_key": "secret", "model": "m"}
+    for url, key in (("http://127.0.0.1:1/v1", "secret"), ("http://127.0.0.1:2/v1", ""), ("http://example.com:1/v1", "")):
+        config = {"local_servers": {"a": {"url": url, "start": "x"}}, "providers": {"a": {**provider, "base_url": "http://localhost:1/v1"}}}
+        (tmp_path / "config.yaml").write_text(json.dumps(config), encoding="utf-8")
+        server = local_servers.servers()["a"]
+        assert server.key == key and "secret" not in repr(server)
+
+
+def test_saving_keeps_every_model_a_server_was_set_up_for(shared_port, tmp_path):
+    (tmp_path / "config.yaml").write_text("{}", encoding="utf-8")
+    url = "http://127.0.0.1:11434/v1"
+    local_servers.save("ollama", url, "ollama serve", "", "Qwen3.5:9b")
+    local_servers.save("ollama", url, "ollama serve", "", "llama4:latest")
+    assert local_servers.save("ollama", url, "ollama serve", "", "qwen3.5:9b")[0]["models"] == ["qwen3.5:9b", "llama4"]

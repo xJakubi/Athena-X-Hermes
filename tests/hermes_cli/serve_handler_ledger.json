@@ -2,7 +2,7 @@
  "counts": {
   "http": {
    "keep-host-wide": 1,
-   "undecided": 396
+   "undecided": 397
   },
   "rpc": {
    "authority": 134,
@@ -305,6 +305,7 @@
   {"current_path": "hermes_cli.web_routers.local_models:local_models_download_pause", "decision": "undecided", "handler": "POST /api/local-models/download/pause", "kind": "http", "ref": ""},
   {"current_path": "hermes_cli.web_routers.local_models:local_models_download_resume", "decision": "undecided", "handler": "POST /api/local-models/download/resume", "kind": "http", "ref": ""},
   {"current_path": "hermes_cli.web_routers.local_models:local_models_eject", "decision": "undecided", "handler": "POST /api/local-models/eject", "kind": "http", "ref": ""},
+  {"current_path": "hermes_cli.web_routers.local_models:local_models_load", "decision": "undecided", "handler": "POST /api/local-models/load", "kind": "http", "ref": ""},
   {"current_path": "hermes_cli.web_routers.local_models:local_models_quickstart", "decision": "undecided", "handler": "POST /api/local-models/quickstart", "kind": "http", "ref": ""},
   {"current_path": "hermes_cli.web_routers.local_models:local_models_runtime_install", "decision": "undecided", "handler": "POST /api/local-models/runtime/install", "kind": "http", "ref": ""},
   {"current_path": "hermes_cli.web_routers.local_models:local_models_server", "decision": "undecided", "handler": "POST /api/local-models/server", "kind": "http", "ref": ""},

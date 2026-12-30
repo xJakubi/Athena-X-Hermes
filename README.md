@@ -18,7 +18,7 @@ A heavily modified version of [Hermes Agent](https://github.com/NousResearch/her
 - **Usage page:** plan limits and spending for Claude and GitHub Copilot
 - **Claude Code import:** bring your Claude Code chats into Hermes
 - **Azure chat models:** connect your own Azure deployments from one form
-- **Local models with a start button:** every custom model that runs on your computer gets Start and Stop in the model list, with a percentage while it loads. Give it the file or command you start it with, once. Works with vLLM, llama.cpp, Ollama, a script of your own, and inside WSL.
+- **Local models with a start button:** every custom model that runs on your computer gets Start and Stop in the model list, with a percentage while it loads. Give it the file or command you start it with, once. Works with vLLM, llama.cpp, Ollama, a script of your own, and inside WSL. Models that Hermes downloads and runs itself have the button without any setup.
 - **Skill switches:** turn skill packs on or off for a single chat
 - **Profile page:** an activity calendar and a card that tells agents how you like to work
 - A shorter model list that shows the newest models first

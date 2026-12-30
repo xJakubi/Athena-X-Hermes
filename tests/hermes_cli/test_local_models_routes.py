@@ -871,6 +871,50 @@ def test_eject_without_supervisor_is_not_a_500(client, monkeypatch):
     assert r.status_code == 409, (r.status_code, r.text)
 
 
+def test_load_makes_the_engine_ready_for_the_model_and_orders_it_once(client, monkeypatch):
+    from hermes_cli.web_routers import local_models as lm
+
+    running, orders, resident = [], [], {}
+    monkeypatch.setattr(lm.bootstrap, "staged_model_ids", lambda: ["tiny"])
+    monkeypatch.setattr(lm, "_state_endpoint", lambda: running[0] if running else None)
+    enabled = []
+    monkeypatch.setattr(lm, "_set_runtime_enabled", enabled.append)
+
+    def ensure(_job, _config, model_id, **_):  # also where an engine that does not know the model yet rescans
+        assert model_id == "tiny"
+        if not running:
+            running.append({"base_url": "http://127.0.0.1:1/v1"})
+
+    monkeypatch.setattr(lm, "_ensure_server", ensure)
+    monkeypatch.setattr(lm.load_progress, "get_loading_progress", dict)
+    monkeypatch.setattr(lm, "_loaded_models", lambda _endpoint: (resident, {}))
+
+    def order(_endpoint, path, *, timeout, payload):
+        orders.append((path, payload))
+        resident["tiny"] = "loading"
+
+    monkeypatch.setattr(lm, "_router_request", order)
+    assert client.post("/api/local-models/load", json={"model_id": "other"}).status_code == 404
+    assert not running
+    for _ in range(2):
+        assert client.post("/api/local-models/load", json={"model_id": "tiny"}).json() == {"ok": True}
+    assert enabled == [True] and orders == [("/models/load", {"model": "tiny"})]
+
+
+def test_load_says_why_the_engine_cannot_run(client, monkeypatch):
+    from hermes_cli.web_routers import local_models as lm
+
+    monkeypatch.setattr(lm.bootstrap, "staged_model_ids", lambda: ["tiny"])
+    monkeypatch.setattr(lm, "_state_endpoint", lambda: None)
+    for error, code in ((lm.binaries.BinaryResolutionError("no engine"), 409), (RuntimeError("did not start"), 502)):
+        def ensure(*_, error=error, **__):
+            raise error
+
+        monkeypatch.setattr(lm, "_ensure_server", ensure)
+        answer = client.post("/api/local-models/load", json={"model_id": "tiny"})
+        assert (answer.status_code, answer.json()["detail"]) == (code, str(error))
+
+
 def test_download_tolerates_stale_catalog_size(client, monkeypatch):
     """Upstream re-uploads make catalog sizes stale; a download whose
     delivered bytes are self-consistent with the SERVER's declared length

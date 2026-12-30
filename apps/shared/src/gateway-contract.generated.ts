@@ -2463,7 +2463,7 @@ export type Params = Record<string, never>
 export interface LocalServersResult {
   servers: LocalServer[]
 }
-/** ``name`` is the provider's key in ``providers``. ``percent`` counts while it is ``starting`` and is 100 only when the server answers. ``error`` says why a start ``failed``. ``start`` and ``stop`` are the commands as one line; an empty ``stop`` means that Hermes ends the server by itself. */
+/** ``name`` is the provider's key in ``providers``. ``percent`` counts while it is ``starting`` and is 100 only when the server answers. ``error`` says why a start ``failed``. ``start`` and ``stop`` are the commands as one line; an empty ``stop`` means that Hermes ends the server by itself. ``models`` are the ids it is known to serve, in lower case. */
 export interface LocalServer {
   name: string
   state: 'stopped' | 'starting' | 'ready' | 'stopping' | 'failed'
@@ -2473,16 +2473,18 @@ export interface LocalServer {
   url: string
   start: string
   stop: string
+  models: string[]
 }
 export interface LocalServerParams {
   name: string
 }
-/** ``url`` is the address of the model. A ``start`` is a line as typed in a terminal; an empty one forgets the server. */
+/** ``url`` is the address of the model. A ``start`` is a line as typed in a terminal; an empty one forgets the server. ``model`` is the id it answers with, which tells it from another server at the same address. */
 export interface LocalServerSaveParams {
   name: string
   url: string
   start: string
   stop?: string
+  model?: string
 }
 /** ``machine_kind`` is ``Spark``, ``Mac``, ``PC`` or ``computer``. ``nvidia_platform`` is ``products.nvidia_platform()``: ``rtx_spark``, ``dgx_spark``, ``discrete`` or null. ``locale`` is the OS account's first UI language, null when the OS has none. */
 export interface MachineFactsResult {

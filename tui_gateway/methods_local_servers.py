@@ -39,7 +39,7 @@ def _(rid, params: dict) -> dict:
 @method("local_servers.save")
 def _(rid, params: dict) -> dict:
     from agent.local_servers import save
-    given = [str(params.get(key) or "") for key in ("name", "url", "start", "stop")]
+    given = [str(params.get(key) or "") for key in ("name", "url", "start", "stop", "model")]
     return _local_server_answer(rid, lambda: {"servers": save(*given)})
 
 

@@ -15,6 +15,7 @@ machine and not to one agent. The key is the provider's key under ``providers``:
 
 A command is a line as typed in a terminal, or a list of its parts. ``stop`` may be left out: whatever was started here
 carries a mark in its environment, also inside WSL, and is ended by it; a server started elsewhere is found by its port.
+Several servers may share a port, one at a time: ``models``, or else the provider's own models, tell whose answer it is.
 ``save`` writes the section for the app, so a client can name a command there, as it can with ``shell.exec``.
 
 A started server outlives Hermes: loading is slow and other programs may use it. Its state is read from the outside (does
@@ -38,7 +39,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from hermes_cli._subprocess_compat import IS_WINDOWS, pid_exists_stdlib, popen_detached, windows_hide_flags
@@ -71,6 +72,8 @@ _LEARNED_TO = 97.0
 # Programs that listen for others: ending them would take down far more than one model.
 _BROKERS = {"wslrelay.exe", "wslhost.exe", "svchost.exe", "system", "com.docker.backend.exe", "docker-proxy", "launchd",
             "systemd"}
+# Programs that start their server again when it ends: they have to go with it.
+_KEEPERS = {"ollama app.exe"}
 _WSL_END = r"""
 pids=
 for p in /proc/[0-9]*; do
@@ -101,6 +104,11 @@ class LocalServer:
     start: list[str] | str
     stop: list[str] | str
     running: list[str] | str
+    # What it serves, and the key it wants, as far as the config says.
+    models: tuple[str, ...] = ()
+    key: str = field(default="", repr=False)
+    # Who else is named with this address, and what those serve.
+    others: tuple[tuple[str, tuple[str, ...]], ...] = ()
 
     @property
     def port(self) -> int:
@@ -181,14 +189,59 @@ def servers() -> dict[str, LocalServer]:
         config = read_config_doc_readonly(get_default_hermes_root() / "config.yaml")
     except (OSError, ValueError, yaml.YAMLError):
         return {}
-    section = config.get("local_servers") if isinstance(config, dict) else None
+    config = config if isinstance(config, dict) else {}
+    section, providers = ({str(name): entry for name, entry in part.items() if isinstance(entry, dict)}
+                          if isinstance(part := config.get(key), dict) else {} for key in ("local_servers", "providers"))
+    serves = {name: (_port(_address(entry)), _models(entry)) for name, entry in providers.items()}
     found = {}
-    for name, entry in (section.items() if isinstance(section, dict) else ()):
-        if isinstance(entry, dict) and entry.get("url") and _command(entry.get("start")):
-            found[str(name)] = LocalServer(
-                str(name), str(entry["url"]).rstrip("/"), _command(entry["start"]), _command(entry.get("stop")),
-                _command(entry.get("running")))
-    return found
+    for name, entry in section.items():
+        if entry.get("url") and _command(entry.get("start")):
+            provider = providers.get(name, {})
+            server = LocalServer(
+                name, str(entry["url"]).rstrip("/"), _command(entry["start"]), _command(entry.get("stop")),
+                _command(entry.get("running")), tuple(dict.fromkeys((*_models(entry), *_models(provider)))),
+                _key(provider) if _port(_address(provider)) == _port(str(entry["url"])) else "")
+            found[name] = server
+            serves[name] = (server.port, server.models)
+    return {name: replace(server, others=tuple((other, models) for other, (port, models) in serves.items()
+                                               if port == server.port and other != name))
+            for name, server in found.items()}
+
+
+def _address(entry: dict) -> str:
+    return str(entry.get("base_url") or entry.get("api") or entry.get("url") or "")
+
+
+def _port(url: str) -> int | None:
+    """The port of an address on this computer; nothing for any other."""
+    try:
+        parts = urllib.parse.urlsplit(url)
+        here = re.fullmatch(r"localhost|127(\.\d+){3}|0\.0\.0\.0|::1?", parts.hostname or "", re.IGNORECASE)
+        return (parts.port or (443 if parts.scheme == "https" else 80)) if here else None
+    except ValueError:
+        return None
+
+
+def _plain(model: object) -> str:
+    return str(model or "").strip().lower().removesuffix(":latest")
+
+
+def _models(entry: dict) -> tuple[str, ...]:
+    several = entry.get("models")
+    named = [entry.get("model"), entry.get("default_model"), *(several if isinstance(several, (dict, list)) else ())]
+    return tuple(dict.fromkeys(filter(None, map(_plain, named))))
+
+
+def _key(provider: dict) -> str:
+    from hermes_cli.config import get_env_value
+    inline = str(provider.get("api_key") or "").strip()
+    name = str(provider.get("key_env") or provider.get("api_key_env") or "").strip()
+    if held := re.fullmatch(r"\$\{(\w+)\}", inline):
+        inline, name = "", held.group(1)
+    try:
+        return inline or (get_env_value(name) or "" if name else "")
+    except Exception:  # a locked store: the server is asked without a key then, and only says less
+        return ""
 
 
 def _named(name: str) -> LocalServer:
@@ -198,8 +251,12 @@ def _named(name: str) -> LocalServer:
 
 
 def _files(server: LocalServer) -> tuple[Path, Path]:
+    return _files_of(server.name)
+
+
+def _files_of(name: str) -> tuple[Path, Path]:
     folder = get_default_hermes_root() / "logs"
-    safe = re.sub(r"[^\w-]", "_", server.name)
+    safe = re.sub(r"[^\w-]", "_", name)
     return folder / f"local-server-{safe}.log", folder / f"local-server-{safe}.json"
 
 
@@ -213,29 +270,56 @@ def _answers(server: LocalServer) -> bool:
         _ready.discard(server.name)
         return False
     try:
-        answer = _asked(server)
+        served = _asked(server)
     except TimeoutError:
         return server.name in _ready
+    answer = served is not None and _someone_else(server, served) is None
     (_ready.add if answer else _ready.discard)(server.name)
     return answer
 
 
-def _asked(server: LocalServer) -> bool:
+def _someone_else(server: LocalServer, served: frozenset[str]) -> str | None:
+    """The other server of this address that ``served`` belongs to. A model nobody named counts as the asked one's."""
+    named = {server.name: server.models, **dict(server.others)}
+    fitting = [name for name, models in named.items() if not served or served.intersection(models)]
+    if len(fitting) > 1:  # it does not say who it is, or two are called the same: then it is the one started last
+        at = {name: float(_note_of(name).get("at") or 0) for name in fitting}
+        latest = max(fitting, key=lambda name: at[name])
+        return latest if server.name not in fitting or at[latest] > at[server.name] else None
+    return next((name for name in fitting if name != server.name), None)
+
+
+def _asked(server: LocalServer) -> frozenset[str] | None:
+    """The models that answer, empty when it does not say which; None when nothing usable answers."""
+    request = urllib.request.Request(f"{server.url}/models")
+    if server.key and _port(server.url):
+        request.add_unredirected_header("Authorization", f"Bearer {server.key}")
     try:
-        with urllib.request.urlopen(f"{server.url}/models", timeout=0.6) as reply:
-            return reply.status == 200
+        with urllib.request.urlopen(request, timeout=0.6) as reply:
+            if reply.status != 200:
+                return None
+            try:
+                listed = json.loads(reply.read(2_000_000))["data"]
+                return frozenset(filter(None, (_plain(one.get("id")) for one in listed)))
+            except (ValueError, KeyError, TypeError, AttributeError):
+                return frozenset()
     except urllib.error.HTTPError as error:
-        return error.code < 500  # it runs: it wants a key, or lists no models; llama.cpp says 503 while it loads
+        # It runs: it wants a key, or lists no models; llama.cpp says 503 while it loads.
+        return frozenset() if error.code < 500 else None
     except (OSError, ValueError) as error:
         if isinstance(error, TimeoutError) or isinstance(getattr(error, "reason", None), TimeoutError):
             raise TimeoutError from error
-        return False
+        return None
 
 
 def _note(server: LocalServer) -> dict:
     """What is kept beside the log: the last start, and what it taught about the way to the end."""
+    return _note_of(server.name)
+
+
+def _note_of(name: str) -> dict:
     try:
-        note = json.loads(_files(server)[1].read_text(encoding="utf-8"))
+        note = json.loads(_files_of(name)[1].read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return {}
     return note if isinstance(note, dict) else {}
@@ -397,7 +481,20 @@ def status(server: LocalServer) -> dict:
         if seen is not None:
             seen.looked = time.monotonic()
     return {"name": server.name, "state": state, "percent": percent, "error": error, "can_stop": True,
-            "url": server.url, "start": _as_line(server.start), "stop": _as_line(server.stop)}
+            "url": server.url, "start": _as_line(server.start), "stop": _as_line(server.stop), "models": list(server.models)}
+
+
+def _in_the_way(server: LocalServer) -> str | None:
+    """Another server that runs or loads at the same address: two cannot have it."""
+    known = servers()
+    for name, _ in server.others:
+        if name in known and status(known[name])["state"] in ("starting", "ready", "stopping"):
+            return name
+    try:
+        served = _asked(server)
+    except TimeoutError:
+        return None
+    return _someone_else(server, served) if served else None
 
 
 def all_status() -> list[dict]:
@@ -421,6 +518,8 @@ def start(name: str) -> dict:
         return now
     if now["state"] == "stopping":
         raise LocalServerError("The server is still stopping. Try again in a moment.")
+    if server.others and (other := _in_the_way(server)):
+        raise LocalServerError(f"'{other}' uses the same address, port {server.port}. Stop it first, then start this one.")
     log = _files(server)[0]
     try:
         if server.running and _run(server.running, 20) == 0:
@@ -460,6 +559,17 @@ def _listeners(port: int) -> tuple[list, bool]:
         except (psutil.Error, OSError):
             broker = True
     return list(found.values()), broker
+
+
+def _keepers(processes: list) -> list:
+    import psutil
+    found = []
+    for process in processes:
+        try:
+            found += [one for one in process.parents() if one.name().lower() in _KEEPERS]
+        except (psutil.Error, OSError):
+            continue
+    return found
 
 
 def _end(processes: list) -> None:
@@ -512,7 +622,7 @@ def _end_without_a_command(server: LocalServer) -> None:
         return
     # Started in a window of its own, or before Hermes knew it: the port says who it is.
     listeners, broker = _listeners(server.port)
-    _end(listeners)
+    _end([*_keepers(listeners), *listeners])
     if IS_WINDOWS and (broker or not listeners):
         _end_in_wsl(server, server.port)
     for _ in range(20):
@@ -541,13 +651,13 @@ def stop(name: str) -> dict:
     return status(server)
 
 
-def save(name: str, url: str, start: str, stop: str = "") -> list[dict]:
+def save(name: str, url: str, start: str, stop: str = "", model: str = "") -> list[dict]:
     """Names, changes or (without a start command) forgets a server, and answers with all of them."""
     from hermes_cli.config import is_managed
     from hermes_cli.config_backend import ConfigWriteError, read_config_doc, write_config_key
     from approval.detection.patterns import detect_hardline_command
-    name, url, start, stop = (value.strip() for value in (name, url, start, stop))
-    if not name or len(name) > 120 or any(ord(sign) < 32 for sign in name + url + start + stop):
+    name, url, start, stop, model = (value.strip() for value in (name, url, start, stop, model))
+    if not name or len(name) > 120 or any(ord(sign) < 32 for sign in name + url + start + stop + model):
         raise LocalServerError("The name and the commands have to be one line each.")
     if urllib.parse.urlsplit(url).scheme not in ("http", "https"):
         raise LocalServerError("The address of the model has to start with http:// or https://.")
@@ -565,6 +675,8 @@ def save(name: str, url: str, start: str, stop: str = "") -> list[dict]:
         if start:
             entry = dict(section[name]) if isinstance(section.get(name), dict) else {}
             entry["url"] = url
+            if model and _plain(model) not in _models(entry):
+                entry["models"] = [*(entry["models"] if isinstance(entry.get("models"), list) else ()), model]
             for key, line in (("start", start), ("stop", stop)):
                 if _as_line(_command(entry.get(key))) != line:  # an unchanged list keeps its exact parts
                     entry[key] = line

@@ -17,9 +17,9 @@ import { Input } from '@/components/ui/input'
 import { $localServers, $serverSetup, portHere, pressServer, saveServer } from './local-server'
 
 /** Programs with a port of their own: their command is known, so it only has to be agreed to. */
-const KNOWN: Record<string, { program: string; start: string }> = {
+const KNOWN: Record<string, { program: string; start: string; stop?: string }> = {
   '11434': { program: 'Ollama', start: 'ollama serve' },
-  '1234': { program: 'LM Studio', start: 'lms server start' }
+  '1234': { program: 'LM Studio', start: 'lms server start', stop: 'lms server stop' }
 }
 
 /** A chosen file as a line for the shell; Windows opens a PowerShell script in an editor unless told to run it. */
@@ -31,7 +31,7 @@ type Setup = NonNullable<ReturnType<typeof $serverSetup.get>>
 function SetupForm({ known, setup }: { known?: LocalServer; setup: Setup }) {
   const usual = KNOWN[portHere(setup.url) ?? '']
   const [start, setStart] = useState(known?.start ?? usual?.start ?? '')
-  const [stop, setStop] = useState(known?.stop ?? '')
+  const [stop, setStop] = useState(known ? known.stop : (usual?.stop ?? ''))
   const [state, setState] = useState<'saving' | null | { problem: string }>(null)
   const saving = state === 'saving'
   const close = () => $serverSetup.set(null)
@@ -40,7 +40,7 @@ function SetupForm({ known, setup }: { known?: LocalServer; setup: Setup }) {
     setState('saving')
 
     try {
-      await saveServer({ name: setup.name, start: line.trim(), stop: stop.trim(), url: setup.url })
+      await saveServer({ model: setup.model, name: setup.name, start: line.trim(), stop: stop.trim(), url: setup.url })
       close()
       const server = $localServers.get().find(one => one.name === setup.name)
 

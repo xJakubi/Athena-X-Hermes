@@ -14,7 +14,7 @@ from .registry import method
 class LocalServer(Result):
     """``name`` is the provider's key in ``providers``. ``percent`` counts while it is ``starting`` and is 100 only when
     the server answers. ``error`` says why a start ``failed``. ``start`` and ``stop`` are the commands as one line; an empty
-    ``stop`` means that Hermes ends the server by itself."""
+    ``stop`` means that Hermes ends the server by itself. ``models`` are the ids it is known to serve, in lower case."""
 
     name: str
     state: Literal["stopped", "starting", "ready", "stopping", "failed"]
@@ -24,6 +24,7 @@ class LocalServer(Result):
     url: str
     start: str
     stop: str
+    models: list[str]
 
 
 class LocalServersResult(Result):
@@ -35,12 +36,14 @@ class LocalServerParams(Params):
 
 
 class LocalServerSaveParams(Params):
-    """``url`` is the address of the model. A ``start`` is a line as typed in a terminal; an empty one forgets the server."""
+    """``url`` is the address of the model. A ``start`` is a line as typed in a terminal; an empty one forgets the server.
+    ``model`` is the id it answers with, which tells it from another server at the same address."""
 
     name: str
     url: str
     start: str
     stop: str = ""
+    model: str = ""
 
 
 method("local_servers.status", params=Params, result=LocalServersResult,

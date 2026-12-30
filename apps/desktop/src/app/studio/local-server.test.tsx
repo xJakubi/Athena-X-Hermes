@@ -11,13 +11,22 @@ import {
 import { $gateway } from '@/store/gateway'
 import { $notifications, clearNotifications } from '@/store/notifications'
 
-import { $localServers, $serverSetup, portHere, serverOf, takeServers, useServersInList } from './local-server'
+import {
+  $localServers,
+  $serverSetup,
+  freeName,
+  portHere,
+  serverOf,
+  takeServers,
+  useServersInList
+} from './local-server'
 import { LocalServerButton, LocalServerMark } from './local-server-button'
 import { lineFor, LocalServerSetupHost } from './local-server-setup'
 
 const muse = (changes: Partial<LocalServer> = {}): LocalServer => ({
   can_stop: true,
   error: '',
+  models: ['muse-glimmer'],
   name: 'muse-local',
   percent: 0,
   start: 'serve.cmd',
@@ -56,14 +65,14 @@ const pass = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms))
 const picked = vi.fn()
 const closed = vi.fn()
 
-function List({ provider, url }: { provider: string; url?: string }) {
+function List({ model = 'my-model', provider, url }: { model?: string; provider: string; url?: string }) {
   useServersInList()
 
   return (
     <DropdownMenuSub>
       <DropdownMenuSubTrigger onClick={picked}>
         Muse Glimmer
-        <LocalServerButton label="My model" onSetUp={closed} provider={provider} url={url} />
+        <LocalServerButton label="My model" model={model} onSetUp={closed} provider={provider} url={url} />
       </DropdownMenuSubTrigger>
     </DropdownMenuSub>
   )
@@ -184,6 +193,24 @@ describe('the start button of a local model', () => {
   })
 })
 
+describe('a new model at the address of an old one', () => {
+  const here = 'http://127.0.0.1:8000/v1'
+
+  it('is not taken for the old one', async () => {
+    openList('custom:new-model', here)
+    await pass(10)
+    expect(button()?.textContent).toBe('Set up')
+    fireEvent.click(button()!)
+    expect($serverSetup.get()).toMatchObject({ model: 'my-model', name: 'new-model' })
+  })
+
+  it('gets a name of its own when another agent uses that name for another port', () => {
+    expect(freeName([muse()], 'muse-local', 'http://127.0.0.1:8001/v1')).toBe('muse-local-8001')
+    expect(freeName([muse()], 'muse-local', here)).toBe('muse-local')
+    expect(serverOf([muse()], 'muse-local', 'http://127.0.0.1:8001/v1', 'muse-glimmer')).toBeUndefined()
+  })
+})
+
 describe('a model nobody gave a start command yet', () => {
   it('asks for it once, starts it and shows the button from then on', async () => {
     known = false
@@ -201,7 +228,7 @@ describe('a model nobody gave a start command yet', () => {
     await pass(10)
     expect(request).toHaveBeenCalledWith(
       'local_servers.save',
-      { name: 'my-model', start: 'C:\\AI\\go.cmd', stop: '', url: 'http://localhost:8080/v1' },
+      { model: 'my-model', name: 'my-model', start: 'C:\\AI\\go.cmd', stop: '', url: 'http://localhost:8080/v1' },
       expect.any(Number)
     )
     expect(calls).toEqual(['local_servers.save', 'local_servers.start'])
@@ -210,7 +237,7 @@ describe('a model nobody gave a start command yet', () => {
 
   it('keeps the window open with the reason when the command is refused', async () => {
     render(<LocalServerSetupHost />)
-    act(() => $serverSetup.set({ label: 'My model', name: 'x', url: 'http://127.0.0.1:11434/v1' }))
+    act(() => $serverSetup.set({ label: 'My model', model: 'm', name: 'x', url: 'http://127.0.0.1:11434/v1' }))
     expect((screen.getByLabelText('Start') as HTMLInputElement).value).toBe('ollama serve')
     request.mockRejectedValueOnce(new Error('Hermes never runs this command'))
     fireEvent.click(screen.getByText('Save'))
@@ -221,7 +248,7 @@ describe('a model nobody gave a start command yet', () => {
   it('can take the button away again', async () => {
     $localServers.set([muse()])
     render(<LocalServerSetupHost />)
-    act(() => $serverSetup.set({ label: 'Muse', name: 'muse-local', url: muse().url }))
+    act(() => $serverSetup.set({ label: 'Muse', model: 'muse-glimmer', name: 'muse-local', url: muse().url }))
     expect((screen.getByLabelText('Start') as HTMLInputElement).value).toBe('serve.cmd')
     fireEvent.click(screen.getByText('Remove button'))
     await pass(10)
@@ -260,8 +287,8 @@ describe('the readings', () => {
     expect(serverOf([muse()], 'custom:muse-local')?.name).toBe('muse-local')
     expect(serverOf([muse()], 'muse')).toBeUndefined()
     expect(serverOf([muse()], '')).toBeUndefined()
-    expect(serverOf([muse()], 'other-name', 'http://localhost:8000/v1')?.name).toBe('muse-local')
-    expect(serverOf([muse()], 'other-name', 'https://example.com:8000/v1')).toBeUndefined()
+    expect(serverOf([muse()], 'other-name', 'http://localhost:8000/v1', 'Muse-Glimmer')?.name).toBe('muse-local')
+    expect(serverOf([muse()], 'other-name', 'https://example.com:8000/v1', 'muse-glimmer')).toBeUndefined()
   })
 
   it('tells the end of a start once: a failure with its reason, success when nothing on screen shows it', () => {

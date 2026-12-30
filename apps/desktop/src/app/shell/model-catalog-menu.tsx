@@ -91,7 +91,8 @@ import { usePortalShell } from '@/store/shell-variant'
 import type { LocalModelLoadProgress, LocalRuntimeJob } from '@/types/hermes'
 
 import { useServersInList } from '../studio/local-server'
-import { LocalServerButton, LocalServerOption } from '../studio/local-server-button'
+import { LocalServerButton, LocalServerOption, OwnModelButton, OwnModelOption } from '../studio/local-server-button'
+import { type OwnEngine, ownModel } from '../studio/own-model'
 
 import {
   type DaybreakControl,
@@ -407,6 +408,7 @@ export function ModelCatalogMenu({
   const localStatus = useLocalModelsStatus(owner, localModelsEnabled, true)
 
   const loadingModels: Record<string, LocalModelLoadProgress> = localStatus.data?.loading ?? {}
+  const ownEngine: OwnEngine = { owner, status: localStatus.data }
 
   // Models on their way into the local library (downloads + quickstart runs
   // still fetching bytes) — rendered as disabled progress rows so the user
@@ -851,6 +853,7 @@ export function ModelCatalogMenu({
                     loadingModels={loadingModels}
                     onSelect={selectFamily}
                     onSubOpenChange={handleSubOpenChange}
+                    ownEngine={ownEngine}
                     provider={provider}
                     search={search}
                   />
@@ -896,6 +899,7 @@ export function ModelCatalogMenu({
                         loadingModels={loadingModels}
                         onSelect={selectFamily}
                         onSubOpenChange={handleSubOpenChange}
+                        ownEngine={ownEngine}
                         provider={group.provider}
                         search={search}
                       />
@@ -1026,6 +1030,8 @@ interface ModelFamilyRowProps {
   onSelect: (family: ModelFamily, provider: ModelOptionProvider) => Promise<boolean | void> | void
   /** Keyboard-focus round trip for the sub this row opens (#86966). */
   onSubOpenChange?: (open: boolean, key: string) => void
+  /** The engine behind the models Hermes downloaded and runs itself. */
+  ownEngine: OwnEngine
   provider: ModelOptionProvider
   search: string
 }
@@ -1070,6 +1076,7 @@ function ModelFamilyRow({
   loadingModels,
   onSelect,
   onSubOpenChange,
+  ownEngine,
   provider,
   search
 }: ModelFamilyRowProps): ReactElement {
@@ -1106,7 +1113,12 @@ function ModelFamilyRow({
 
   // Managed local model loading into memory right now: real load percent,
   // keyed by exact model id (remote providers never collide with GGUF stems).
-  const loadProgress = loadingModels[family.id] ?? (family.fastId ? loadingModels[family.fastId] : undefined)
+  const isOwn = provider.slug === LOCAL_PROVIDER_SLUG
+  const hasOwnButton = isOwn && Boolean(ownModel(ownEngine.status, family.id))
+  // The button of an own model counts already.
+  const loadProgress = hasOwnButton
+    ? undefined
+    : (loadingModels[family.id] ?? (family.fastId ? loadingModels[family.fastId] : undefined))
 
   // Effective settings for this row: the live choice when it's the active
   // model, otherwise its remembered preset. Row label AND submenu read from
@@ -1179,11 +1191,11 @@ function ModelFamilyRow({
 
   const favoriteLabel = favorite ? copy.removeFavorite : copy.addFavorite
 
-  // Hermes runs its own llama.cpp itself: that one needs no button.
   const localModel = {
     label: providerDisplayName(provider.name),
+    model: family.id,
     provider: provider.slug,
-    url: provider.slug === LOCAL_PROVIDER_SLUG ? null : provider.api_url
+    url: provider.api_url
   }
 
   return (
@@ -1279,7 +1291,11 @@ function ModelFamilyRow({
             ))}
           </span>
         ) : null}
-        <LocalServerButton {...localModel} onSetUp={closeMenu} />
+        {isOwn ? (
+          <OwnModelButton engine={ownEngine} model={family.id} />
+        ) : (
+          <LocalServerButton {...localModel} onSetUp={closeMenu} />
+        )}
         {isCurrent ? <Codicon className="text-foreground" name="check" size="0.75rem" /> : null}
       </DropdownMenuSubTrigger>
       <ModelEditSubmenu
@@ -1292,7 +1308,13 @@ function ModelFamilyRow({
         effortWire={isCurrent ? current.effortWire : undefined}
         fastControl={fastControl}
         isActive={isCurrent}
-        lead={<LocalServerOption {...localModel} onSetUp={closeMenu} />}
+        lead={
+          isOwn ? (
+            <OwnModelOption engine={ownEngine} model={family.id} />
+          ) : (
+            <LocalServerOption {...localModel} onSetUp={closeMenu} />
+          )
+        }
         model={family.id}
         onSelectModel={nextModel => controller.select(nextModel, provider.slug)}
         onSetOptions={patch =>

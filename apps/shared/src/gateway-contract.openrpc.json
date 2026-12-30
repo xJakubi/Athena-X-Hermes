@@ -28067,7 +28067,7 @@
       },
       "LocalServer": {
         "additionalProperties": false,
-        "description": "``name`` is the provider's key in ``providers``. ``percent`` counts while it is ``starting`` and is 100 only when\nthe server answers. ``error`` says why a start ``failed``. ``start`` and ``stop`` are the commands as one line; an empty\n``stop`` means that Hermes ends the server by itself.",
+        "description": "``name`` is the provider's key in ``providers``. ``percent`` counts while it is ``starting`` and is 100 only when\nthe server answers. ``error`` says why a start ``failed``. ``start`` and ``stop`` are the commands as one line; an empty\n``stop`` means that Hermes ends the server by itself. ``models`` are the ids it is known to serve, in lower case.",
         "properties": {
           "name": {
             "title": "Name",
@@ -28107,6 +28107,13 @@
           "stop": {
             "title": "Stop",
             "type": "string"
+          },
+          "models": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Models",
+            "type": "array"
           }
         },
         "required": [
@@ -28117,7 +28124,8 @@
           "can_stop",
           "url",
           "start",
-          "stop"
+          "stop",
+          "models"
         ],
         "title": "LocalServer",
         "type": "object"
@@ -28138,7 +28146,7 @@
       },
       "LocalServerSaveParams": {
         "additionalProperties": false,
-        "description": "``url`` is the address of the model. A ``start`` is a line as typed in a terminal; an empty one forgets the server.",
+        "description": "``url`` is the address of the model. A ``start`` is a line as typed in a terminal; an empty one forgets the server.\n``model`` is the id it answers with, which tells it from another server at the same address.",
         "properties": {
           "name": {
             "title": "Name",
@@ -28155,6 +28163,11 @@
           "stop": {
             "default": "",
             "title": "Stop",
+            "type": "string"
+          },
+          "model": {
+            "default": "",
+            "title": "Model",
             "type": "string"
           }
         },

@@ -129,6 +129,18 @@ export function activateLocalModel(modelId: string, scope?: LocalModelsScope): P
   })
 }
 
+/** Brings a downloaded model into memory without a message; its status counts from there. */
+export function loadLocalModel(modelId: string, scope?: LocalModelsScope): Promise<{ ok: boolean }> {
+  return hermesApi<{ ok: boolean }>({
+    ...(scope ?? profileScoped()),
+    body: { model_id: modelId },
+    method: 'POST',
+    path: '/api/local-models/load',
+    // The engine itself may have to start first.
+    timeoutMs: 180_000
+  })
+}
+
 export function ejectLocalModel(modelId: string, scope?: LocalModelsScope): Promise<{ ok: boolean }> {
   return hermesApi<{ ok: boolean }>({
     ...(scope ?? profileScoped()),
