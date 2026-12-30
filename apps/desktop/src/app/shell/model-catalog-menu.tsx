@@ -90,6 +90,9 @@ import { $defaultReasoningEffort } from '@/store/session'
 import { usePortalShell } from '@/store/shell-variant'
 import type { LocalModelLoadProgress, LocalRuntimeJob } from '@/types/hermes'
 
+import { useServersInList } from '../studio/local-server'
+import { LocalServerButton, LocalServerOption } from '../studio/local-server-button'
+
 import {
   type DaybreakControl,
   type FastControl,
@@ -360,6 +363,7 @@ export function ModelCatalogMenu({
   const portal = usePortalShell()
   const [search, setSearch] = useState<string>('')
   const closeMenu = useContext(ModelMenuCloseContext)
+  useServersInList()
   // "Add custom model…" turns the search box into slug entry: the catalog
   // steps aside until something is typed, and the placeholder says what to
   // type. Typing a slug without this works too; the row just makes it findable.
@@ -1175,6 +1179,13 @@ function ModelFamilyRow({
 
   const favoriteLabel = favorite ? copy.removeFavorite : copy.addFavorite
 
+  // Hermes runs its own llama.cpp itself: that one needs no button.
+  const localModel = {
+    label: providerDisplayName(provider.name),
+    provider: provider.slug,
+    url: provider.slug === LOCAL_PROVIDER_SLUG ? null : provider.api_url
+  }
+
   return (
     <DropdownMenuSub onOpenChange={open => onSubOpenChange?.(open, rowKey)}>
       <DropdownMenuSubTrigger
@@ -1268,6 +1279,7 @@ function ModelFamilyRow({
             ))}
           </span>
         ) : null}
+        <LocalServerButton {...localModel} onSetUp={closeMenu} />
         {isCurrent ? <Codicon className="text-foreground" name="check" size="0.75rem" /> : null}
       </DropdownMenuSubTrigger>
       <ModelEditSubmenu
@@ -1280,6 +1292,7 @@ function ModelFamilyRow({
         effortWire={isCurrent ? current.effortWire : undefined}
         fastControl={fastControl}
         isActive={isCurrent}
+        lead={<LocalServerOption {...localModel} onSetUp={closeMenu} />}
         model={family.id}
         onSelectModel={nextModel => controller.select(nextModel, provider.slug)}
         onSetOptions={patch =>

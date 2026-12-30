@@ -2463,16 +2463,26 @@ export type Params = Record<string, never>
 export interface LocalServersResult {
   servers: LocalServer[]
 }
-/** ``name`` is the provider's key in ``providers``. ``percent`` counts while it is ``starting`` and is 100 only when the server answers. ``error`` says why a start ``failed``. */
+/** ``name`` is the provider's key in ``providers``. ``percent`` counts while it is ``starting`` and is 100 only when the server answers. ``error`` says why a start ``failed``. ``start`` and ``stop`` are the commands as one line; an empty ``stop`` means that Hermes ends the server by itself. */
 export interface LocalServer {
   name: string
   state: 'stopped' | 'starting' | 'ready' | 'stopping' | 'failed'
   percent: number
   error: string
   can_stop: boolean
+  url: string
+  start: string
+  stop: string
 }
 export interface LocalServerParams {
   name: string
+}
+/** ``url`` is the address of the model. A ``start`` is a line as typed in a terminal; an empty one forgets the server. */
+export interface LocalServerSaveParams {
+  name: string
+  url: string
+  start: string
+  stop?: string
 }
 /** ``machine_kind`` is ``Spark``, ``Mac``, ``PC`` or ``computer``. ``nvidia_platform`` is ``products.nvidia_platform()``: ``rtx_spark``, ``dgx_spark``, ``discrete`` or null. ``locale`` is the OS account's first UI language, null when the OS has none. */
 export interface MachineFactsResult {
@@ -7841,6 +7851,8 @@ export interface RpcMethods {
   'learning.frames': { params: LearningFramesParams; result: LearningFramesResult }
   /** Stateless one-shot LLM completion (titles, ideas) on the session's or the task backend. */
   'llm.oneshot': { params: LlmOneshotParams; result: LlmOneshotResult }
+  /** Names, changes or forgets how a server is started, in the default home's config. */
+  'local_servers.save': { params: LocalServerSaveParams; result: LocalServersResult }
   /** Starts one server and answers at once; ``local_servers.status`` tells how far it is. */
   'local_servers.start': { params: LocalServerParams; result: LocalServer }
   /** Every server named in ``local_servers`` of the default home's config, with its state right now. */
@@ -8316,6 +8328,7 @@ export const RPC_METHODS = [
   'learning.edit',
   'learning.frames',
   'llm.oneshot',
+  'local_servers.save',
   'local_servers.start',
   'local_servers.status',
   'local_servers.stop',

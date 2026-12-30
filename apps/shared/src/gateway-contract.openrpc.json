@@ -2059,6 +2059,24 @@
       }
     },
     {
+      "name": "local_servers.save",
+      "summary": "Names, changes or forgets how a server is started, in the default home's config.",
+      "params": [
+        {
+          "name": "params",
+          "schema": {
+            "$ref": "#/components/schemas/LocalServerSaveParams"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/LocalServersResult"
+        }
+      }
+    },
+    {
       "name": "local_servers.start",
       "summary": "Starts one server and answers at once; ``local_servers.status`` tells how far it is.",
       "params": [
@@ -28049,7 +28067,7 @@
       },
       "LocalServer": {
         "additionalProperties": false,
-        "description": "``name`` is the provider's key in ``providers``. ``percent`` counts while it is ``starting`` and is 100 only when\nthe server answers. ``error`` says why a start ``failed``.",
+        "description": "``name`` is the provider's key in ``providers``. ``percent`` counts while it is ``starting`` and is 100 only when\nthe server answers. ``error`` says why a start ``failed``. ``start`` and ``stop`` are the commands as one line; an empty\n``stop`` means that Hermes ends the server by itself.",
         "properties": {
           "name": {
             "title": "Name",
@@ -28077,6 +28095,18 @@
           "can_stop": {
             "title": "Can Stop",
             "type": "boolean"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          },
+          "start": {
+            "title": "Start",
+            "type": "string"
+          },
+          "stop": {
+            "title": "Stop",
+            "type": "string"
           }
         },
         "required": [
@@ -28084,7 +28114,10 @@
           "state",
           "percent",
           "error",
-          "can_stop"
+          "can_stop",
+          "url",
+          "start",
+          "stop"
         ],
         "title": "LocalServer",
         "type": "object"
@@ -28101,6 +28134,36 @@
           "name"
         ],
         "title": "LocalServerParams",
+        "type": "object"
+      },
+      "LocalServerSaveParams": {
+        "additionalProperties": false,
+        "description": "``url`` is the address of the model. A ``start`` is a line as typed in a terminal; an empty one forgets the server.",
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          },
+          "start": {
+            "title": "Start",
+            "type": "string"
+          },
+          "stop": {
+            "default": "",
+            "title": "Stop",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "url",
+          "start"
+        ],
+        "title": "LocalServerSaveParams",
         "type": "object"
       },
       "LocalServersResult": {

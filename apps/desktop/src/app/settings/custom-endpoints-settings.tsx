@@ -27,6 +27,9 @@ import type {
   CustomEndpointUpdate
 } from '@/types/hermes'
 
+import { useServersInList } from '../studio/local-server'
+import { LocalServerButton } from '../studio/local-server-button'
+
 import { ComboboxInput } from './combobox-input'
 import { EmptyState, Pill, SectionHeading, SettingsContent, SettingsSkeleton } from './primitives'
 import { SettingsProfileScope, useSettingsRequestScope } from './profile-scope'
@@ -219,6 +222,7 @@ function RedesignCustomEndpoints({
                     </div>
                   </button>
                   <div className="flex items-center gap-2 sm:justify-end">
+                    <LocalServerButton label={endpoint.name} provider={endpoint.id} url={endpoint.base_url} />
                     <Button
                       disabled={endpoint.is_current || activating === endpoint.id}
                       onClick={() => onActivate(endpoint)}
@@ -367,6 +371,7 @@ export function CustomEndpointsSettings({
 }: CustomEndpointsSettingsProps) {
   const { t } = useI18n()
   const redesign = usePortalShell()
+  useServersInList()
   const ce = t.settings.customEndpoints
   const copyRef = useRef(ce)
   copyRef.current = ce
@@ -714,6 +719,7 @@ export function CustomEndpointsSettings({
                     </div>
                   </button>
                   <div className="flex items-center gap-2 sm:justify-end">
+                    <LocalServerButton label={endpoint.name} provider={endpoint.id} url={endpoint.base_url} />
                     <Button
                       disabled={endpoint.is_current || activating === endpoint.id}
                       onClick={() => void handleActivate(endpoint)}

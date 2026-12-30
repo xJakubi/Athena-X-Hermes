@@ -36,6 +36,13 @@ def _(rid, params: dict) -> dict:
     return _local_server_answer(rid, lambda: stop(str(params.get("name") or "")))
 
 
+@method("local_servers.save")
+def _(rid, params: dict) -> dict:
+    from agent.local_servers import save
+    given = [str(params.get(key) or "") for key in ("name", "url", "start", "stop")]
+    return _local_server_answer(rid, lambda: {"servers": save(*given)})
+
+
 def register(server) -> None:
     bind_module(globals(), server, skip=("_",))
     # They ask the server over HTTP and run its commands: never on the socket's read loop.

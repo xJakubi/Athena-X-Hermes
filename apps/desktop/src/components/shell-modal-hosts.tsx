@@ -2,6 +2,7 @@ import { useStore } from '@nanostores/react'
 import { atom } from 'nanostores'
 import { lazy, Suspense } from 'react'
 
+import { LocalServerSetupHost } from '@/app/studio/local-server-setup'
 import { ConfirmHost } from '@/components/confirm-host'
 import { FirstRunRemoteSetup } from '@/components/remote-setup/first-run'
 import { $fileHistoryTarget } from '@/store/file-history'
@@ -44,6 +45,7 @@ export function ShellModalHosts() {
       <ConfirmHost />
       <FirstRunRemoteSetupHost />
       <FileHistoryHost />
+      <LocalServerSetupHost />
     </>
   )
 }

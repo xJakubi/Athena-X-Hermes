@@ -5,6 +5,7 @@ import { useEffect, useRef } from 'react'
 import { useSessionView } from '@/app/chat/session-view'
 import { useTourMarker } from '@/app/chat/tour-marker'
 import { ModelMenuCloseContext } from '@/app/shell/model-menu-panel'
+import { LocalServerMark } from '@/app/studio/local-server-button'
 import { isElementInHiddenPane } from '@/components/pane-shell/pane-visibility'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -159,6 +160,7 @@ export function ModelPill({
     <ModelPillLabel
       compact={compact}
       currentModel={currentModel}
+      currentProvider={currentProvider}
       fastMode={fastMode}
       model={model}
       pillLabel={pillLabel}
@@ -274,6 +276,7 @@ export function ModelPill({
 function ModelPillLabel({
   compact,
   currentModel,
+  currentProvider,
   fastMode,
   model,
   pillLabel,
@@ -284,6 +287,7 @@ function ModelPillLabel({
 }: {
   compact: boolean
   currentModel: string
+  currentProvider: string
   fastMode: boolean
   model: ChatBarState['model']
   pillLabel: null | string | undefined
@@ -316,6 +320,7 @@ function ModelPillLabel({
         <GlyphSpinner className="opacity-50" spinner="braille" />
       )}
       {pillLabel ? null : <ContextChip model={currentModel} tokens={model.contextWindow} />}
+      <LocalServerMark provider={currentProvider} />
       {pinnedOverride && (
         <span
           aria-label={pinnedLabel}

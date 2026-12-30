@@ -1,4 +1,5 @@
 import { REASONING_EFFORTS, type ReasoningEffort } from '@hermes/shared'
+import type { ReactNode } from 'react'
 
 import {
   DropdownMenuItem,
@@ -142,6 +143,8 @@ interface ModelEditSubmenuProps {
   ultrafastSupported?: boolean
   /** Whether this row's model is the active one. */
   isActive: boolean
+  /** Lines above the options, e.g. the switch of a server on this computer. */
+  lead?: ReactNode
   /** This row's model id. */
   model: string
   /** Switch to a specific model id (used to swap base ⇄ -fast variant). */
@@ -159,7 +162,7 @@ interface ModelEditSubmenuProps {
   reasoning: boolean
 }
 
-export function ModelEditSubmenu(props: ModelEditSubmenuProps) {
+export function ModelEditSubmenu({ lead, ...props }: ModelEditSubmenuProps) {
   // The panel mounts one of these per model row; only the hovered row's
   // submenu is ever open. Keep this wrapper hook-free and render the body as
   // a CHILD of SubContent so Radix's Presence gate leaves it unrendered until
@@ -167,6 +170,7 @@ export function ModelEditSubmenu(props: ModelEditSubmenuProps) {
   // row made opening the menu itself lag on large catalogs.
   return (
     <DropdownMenuSubContent className="w-52 p-0" data-model-picker-surface="true" sideOffset={4}>
+      {lead}
       <ModelOptionsContent {...props} />
     </DropdownMenuSubContent>
   )

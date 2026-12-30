@@ -1,9 +1,10 @@
-"""Local model servers: the percentage from vLLM's log, and a whole start and stop of a real process."""
+"""Local model servers: the percentage from vLLM's log or from the last start, and whole starts and stops of real processes."""
 
 from __future__ import annotations
 
 import json
 import socket
+import subprocess
 import sys
 import textwrap
 
@@ -58,6 +59,7 @@ def machine(tmp_path, monkeypatch):
     script.write_text(SERVER, encoding="utf-8")
     monkeypatch.setattr(local_servers, "get_default_hermes_root", lambda: tmp_path)
     monkeypatch.setattr(local_servers, "_seen", {})
+    monkeypatch.setattr(local_servers, "_ready", set())
 
     def configure(how: str = "works", **extra) -> None:
         entry = {"url": f"http://127.0.0.1:{port}", "start": [sys.executable, str(script), str(port), str(flag), how],
@@ -123,3 +125,136 @@ def test_only_what_the_config_names_can_be_started(machine, tmp_path):
     (tmp_path / "config.yaml").write_text("local_servers: {half: {url: 'http://127.0.0.1:1'}}", encoding="utf-8")
     assert local_servers.all_status() == []
     machine[0]()
+
+
+def line(*parts: str) -> str:
+    return " ".join(f'"{part}"' for part in parts)
+
+
+@pytest.fixture
+def typed(machine, tmp_path):
+    """The same server, started by a line as a user types it and without a command to stop it."""
+    configure, flag = machine
+    entry = json.loads((tmp_path / "config.yaml").read_text(encoding="utf-8"))["local_servers"]["muse"]
+    configure(start=line(*entry["start"]), stop="")
+    return configure, flag, entry["start"]
+
+
+def test_a_typed_line_starts_and_hermes_ends_it_without_a_stop_command(typed):
+    _, flag, _ = typed
+    local_servers.start("muse")
+    flag.touch()
+    wait_until(lambda: state() == "ready", timeout=20)
+    assert local_servers.stop("muse")["state"] in ("stopping", "stopped")
+    wait_until(lambda: state() == "stopped", timeout=20)
+    assert flag.exists(), "the server ended by itself, not by the stop"
+
+
+def test_a_start_can_be_called_off_before_it_answers(typed):
+    local_servers.start("muse")
+    wait_until(lambda: local_servers.all_status()[0]["percent"] >= 1, timeout=20)
+    local_servers.stop("muse")
+    assert state() == "stopped"
+    assert not local_servers._marked(local_servers.servers()["muse"])
+
+
+def test_a_command_that_opens_the_server_and_is_done_still_counts_as_loading(typed):
+    configure, flag, parts = typed
+    opener = f"import subprocess, sys; subprocess.Popen({parts!r}, stdin=-3, stdout=-3, stderr=-3)"
+    configure(start=[sys.executable, "-c", opener], stop="")
+    local_servers.start("muse")
+    wait_until(lambda: local_servers._seen["muse"].process.poll() == 0, timeout=20)
+    assert state() == "starting"
+    flag.touch()
+    wait_until(lambda: state() == "ready", timeout=20)
+    local_servers.stop("muse")
+    wait_until(lambda: state() == "stopped", timeout=20)
+    assert flag.exists()
+
+
+def test_a_server_started_elsewhere_is_found_by_its_port(typed):
+    _, flag, parts = typed
+    flag.touch()
+    other = subprocess.Popen(parts, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL)
+    try:
+        wait_until(lambda: state() == "ready", timeout=20)
+        local_servers.stop("muse")
+        wait_until(lambda: other.poll() is not None, timeout=20)
+        assert state() == "stopped"
+    finally:
+        other.kill()
+
+
+def test_a_model_that_is_busy_with_an_answer_stays_ready(machine, tmp_path):
+    """It takes the connection and says nothing: loading before it ever answered, ready after."""
+    with socket.create_server(("127.0.0.1", 0)) as busy:
+        url = f"http://127.0.0.1:{busy.getsockname()[1]}/v1"
+        (tmp_path / "config.yaml").write_text(json.dumps({"local_servers": {"muse": {"url": url, "start": "x"}}}), encoding="utf-8")
+        assert state() == "stopped"
+        local_servers._ready.add("muse")
+        assert state() == "ready"
+    assert state() == "stopped"
+    machine[0]()
+
+
+def test_a_mistyped_program_shows_what_the_shell_says(typed):
+    typed[0](start="no-such-program-here --serve", stop="")
+    local_servers.start("muse")
+    wait_until(lambda: state() == "failed", timeout=20)
+    assert "no-such-program-here" in local_servers.all_status()[0]["error"]
+
+
+def test_the_server_gets_neither_the_keys_nor_the_python_of_hermes(typed, monkeypatch):
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "secret")
+    monkeypatch.setenv("VIRTUAL_ENV", "somewhere")
+    env = local_servers._environment(local_servers.servers()["muse"])
+    assert "ANTHROPIC_API_KEY" not in env and "VIRTUAL_ENV" not in env
+    assert env["HERMES_LOCAL_SERVER"] == "muse" and "PATH" in {key.upper() for key in env}
+
+
+def test_the_percentage_follows_what_the_last_start_did():
+    note = {"took": 100.0, "trace": [[10.0, 1000], [60.0, 5000]]}
+    assert local_servers.learned_step(note, 0) == (0.0, 9.7, 10.0)
+    assert local_servers.learned_step(note, 990)[0] == pytest.approx(9.7), "a slightly shorter log is the same place"
+    assert local_servers.learned_step(note, 5200) == (pytest.approx(58.2), pytest.approx(97.0), 40.0)
+    for broken in ({}, {"took": "x", "trace": []}, {"took": 5}):
+        at, following, takes = local_servers.learned_step(broken, 10)
+        assert at == 0 and following == 97 and takes > 0
+
+
+def test_a_start_teaches_the_next_one(typed, tmp_path):
+    _, flag, _ = typed
+    script = tmp_path / "server.py"
+    script.write_text(script.read_text(encoding="utf-8").replace("non-default args: {}", "hello"), encoding="utf-8")
+    local_servers.start("muse")
+    wait_until(lambda: local_servers.all_status()[0]["percent"] >= 1, timeout=20)
+    flag.touch()
+    wait_until(lambda: state() == "ready", timeout=20)
+    note = local_servers._note(local_servers.servers()["muse"])
+    assert note["took"] > 0 and note["trace"] and note["steps_known"] is False
+
+
+def test_saving_changes_only_its_own_section(machine, tmp_path):
+    path = tmp_path / "config.yaml"
+    path.write_text("# mine\nmodel:\n  default: x  # why\nlocal_servers:\n  muse:\n    url: http://127.0.0.1:1/v1\n"
+                    "    start: [wsl.exe, --, /opt/a b.sh]\n    running: [pgrep, x]\n", encoding="utf-8")
+    shown = local_servers.all_status()[0]["start"]
+    names = [one["name"] for one in local_servers.save("local-127.0.0.1:8283", "http://127.0.0.1:8283/v1", "C:\\AI\\go.cmd")]
+    assert names == ["muse", "local-127.0.0.1:8283"]
+    local_servers.save("muse", "http://127.0.0.1:1/v1", shown, "pkill x")
+    known = local_servers.servers()
+    assert known["muse"].start == ["wsl.exe", "--", "/opt/a b.sh"], "an unchanged command lost its parts"
+    assert known["muse"].stop == "pkill x" and known["local-127.0.0.1:8283"].start == "C:\\AI\\go.cmd"
+    assert "# mine" in path.read_text(encoding="utf-8") and "# why" in path.read_text(encoding="utf-8")
+    assert [one["name"] for one in local_servers.save("muse", "http://127.0.0.1:1/v1", "")] == ["local-127.0.0.1:8283"]
+    assert local_servers.save("local-127.0.0.1:8283", "http://127.0.0.1:8283/v1", "") == []
+    machine[0]()
+
+
+@pytest.mark.parametrize("given", [("", "http://127.0.0.1:1", "x"), ("a\nb", "http://127.0.0.1:1", "x"), ("a", "file:///x", "x"),
+                                   ("a", "http://127.0.0.1:1", "rm -rf /")])
+def test_nonsense_and_forbidden_commands_are_not_saved(machine, tmp_path, given):
+    before = (tmp_path / "config.yaml").read_text(encoding="utf-8")
+    with pytest.raises(local_servers.LocalServerError):
+        local_servers.save(*given)
+    assert (tmp_path / "config.yaml").read_text(encoding="utf-8") == before
