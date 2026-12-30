@@ -189,3 +189,16 @@ def test_the_card_stays_out_wherever_user_md_does(home, kwargs, config):
     prompt = _prompt(**kwargs)
     assert "Prefers tabs." not in prompt
     assert profile_card.prompt_block() not in prompt
+
+
+@pytest.mark.parametrize("user_md", [False, True])
+def test_the_card_is_never_taken_for_a_memory_that_changed(home, user_md):
+    from agent.memory_delta import stage_memory_note
+    if user_md:
+        _user_md(home)
+    save_card({"name": "Robin", "likes": "Tabs"})
+    agent = _agent()
+    prompt = build_system_prompt(agent)
+    assert "Name: Robin" in prompt
+    stage_memory_note(agent, prompt, [])
+    assert agent._memory_note == ""

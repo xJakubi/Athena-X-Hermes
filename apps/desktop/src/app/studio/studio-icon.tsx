@@ -86,6 +86,12 @@ const GLYPHS = {
       <circle className="a-knob" cx="8.500" cy="8.500" r="2.100" />
       <circle className="a-knob a-knob-2" cx="15.500" cy="15.500" r="2.100" />
     </>
+  ),
+  update: (
+    <g className="a-orbit">
+      <path d="M19 9.500A7.500 7.500 0 0 0 5.300 8.700M5 14.500a7.500 7.500 0 0 0 13.700.8" />
+      <path d="M19.500 5v4.500H15M4.500 19v-4.500H9" />
+    </g>
   )
 } satisfies Record<string, ReactNode>
 

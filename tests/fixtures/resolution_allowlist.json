@@ -10,6 +10,11 @@
     "kind": "bare_which"
   },
   {
+    "path": "agent/copilot_quota.py",
+    "symbol": "_command",
+    "kind": "bare_which"
+  },
+  {
     "path": "agent/lsp/cli.py",
     "symbol": "_backend_warnings",
     "kind": "bare_which"

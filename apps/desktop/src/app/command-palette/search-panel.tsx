@@ -19,6 +19,7 @@ const CHOSEN = '[cmdk-item][data-selected="true"]'
 interface SearchPanelProps {
   children: ReactNode
   onExited: () => void
+  onOpenAutoFocus: (event: Event) => void
   /** Outlives this component, so opening again while it still pours out goes on from there. */
   pour: Pour
   /** Whatever it is made of, a new value lets the edge flow again. */
@@ -39,7 +40,7 @@ export function useMetalReady(): void {
 }
 
 /** The surface of the search: a full-height panel of metal at the left edge. The page behind stays in view. */
-export function SearchPanel({ children, onExited, pour, stirredBy }: SearchPanelProps) {
+export function SearchPanel({ children, onExited, onOpenAutoFocus, pour, stirredBy }: SearchPanelProps) {
   const open = useStore($commandPaletteOpen)
   const [works] = useState(metalWorks)
   const body = useRef<HTMLDivElement>(null)
@@ -71,6 +72,7 @@ export function SearchPanel({ children, onExited, pour, stirredBy }: SearchPanel
             onExited()
           }
         }}
+        onOpenAutoFocus={onOpenAutoFocus}
       >
         {works && <MetalSurface handle={surface} pad={PANEL_PAD} painter={painter} />}
         <div className="search-body" ref={body}>

@@ -3,7 +3,7 @@ import './mercury.css'
 import { useStore } from '@nanostores/react'
 import { useEffect } from 'react'
 
-import { useAnimationsDisabled } from '@/app/chat/composer/portal/portal-placeholder'
+import { useAnimationsDisabled } from '@/hooks/use-animations-disabled'
 import { $profileCard } from '@/store/profile-card'
 
 import { PageUnlock } from './page-unlock'

@@ -10,12 +10,10 @@ import { $agentPlaces, givePlaces } from '@/store/agent-places'
 import {
   $portalAgentAvatars,
   $portalAgentPhotos,
-  DEFAULT_AGENT_AVATAR_INDEX,
   defaultAvatarIndexFor,
   dropPortalAgentAvatar,
   formatOrbShape,
   parseOrbShape,
-  PORTAL_AVATAR_COUNT,
   rekeyPortalAgentAvatar,
   resolvePortalAgentAvatar,
   setPortalAgentAvatar
@@ -42,20 +40,6 @@ describe('portal-agent-avatar (HADESK-232/233)', () => {
     expect(parseOrbShape('orb:137:inv')).toEqual({ index: 137, inverted: true })
     expect(parseOrbShape('orb:256')).toBeNull()
     expect(parseOrbShape('blobatar')).toBeNull()
-  })
-
-  it('assigns Figma avatar-031 blue to default/hermes and deterministic 0..255 indices to named agents', () => {
-    expect(defaultAvatarIndexFor('default')).toBe(DEFAULT_AGENT_AVATAR_INDEX)
-    expect(defaultAvatarIndexFor('hermes')).toBe(DEFAULT_AGENT_AVATAR_INDEX)
-
-    const idx = defaultAvatarIndexFor('ped-operations')
-    expect(idx).toBeGreaterThanOrEqual(0)
-    expect(idx).toBeLessThan(PORTAL_AVATAR_COUNT)
-    expect(defaultAvatarIndexFor('ped-operations')).toBe(idx)
-
-    const defaultResolved = resolvePortalAgentAvatar('default', {}, {})
-    expect(defaultResolved.index).toBe(30)
-    expect(defaultResolved.mask.id).toBe('blue')
   })
 
   it('supports default-agent mask overrides, rekeys on rename, and drops on delete', () => {

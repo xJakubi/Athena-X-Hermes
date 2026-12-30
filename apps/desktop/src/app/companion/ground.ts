@@ -39,6 +39,9 @@ const CONTROLS =
 /** Menus and dialogs come and go above him, so he covers nothing of them and need not make way. */
 const NOT_UNDER_HIM = '.companion, [role="menu"], [role="dialog"], [data-radix-popper-content-wrapper]'
 
+/** Words under a see-through layer of the thread: a point finds that layer, never them. So they are measured. */
+const COVERED_WORDS = '.studio-welcome :is(h2, p)'
+
 /** Tabs and window buttons; above this the window is dragged, and he could not be reached. */
 const TOP_BAR = 56
 const EDGE = 10
@@ -64,6 +67,20 @@ function hasText(element: Element, box: Box): boolean {
   return false
 }
 
+/** An `inert` one belongs to a chat kept ready behind this one. */
+function touchesCoveredWords(box: Box): boolean {
+  return [...document.querySelectorAll(COVERED_WORDS)].some(element => {
+    if (element.closest('[inert]') || !element.textContent?.trim()) {
+      return false
+    }
+
+    const range = document.createRange()
+    range.selectNodeContents(element)
+
+    return [...range.getClientRects()].some(rect => overlaps(rect, box))
+  })
+}
+
 /** The topmost thing at a point that is not him or a passing menu. The whole stack is only asked for where one is on top:
  *  that costs several times as much, and he asks at about a hundred points. */
 function elementUnder(x: number, y: number): Element | undefined {
@@ -76,6 +93,10 @@ function elementUnder(x: number, y: number): Element | undefined {
 
 export function isClear(box: Box): boolean {
   if (box.left < 0 || box.right > window.innerWidth || box.top < TOP_BAR || box.bottom > window.innerHeight) {
+    return false
+  }
+
+  if (touchesCoveredWords(box)) {
     return false
   }
 

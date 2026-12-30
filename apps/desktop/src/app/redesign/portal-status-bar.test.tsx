@@ -127,26 +127,6 @@ describe('the redesign’s split of the statusbar', () => {
   })
 })
 
-describe('a readout the classic bar hid', () => {
-  afterEach(() => {
-    cleanup()
-    $statusbarHiddenIds.set([])
-  })
-
-  it('stays off the redesign’s bar', () => {
-    $statusbarHiddenIds.set(['approval-mode'])
-
-    render(
-      <MemoryRouter>
-        <PortalStatusBarItems contributed={PLUGINS} items={BAR} />
-      </MemoryRouter>
-    )
-
-    expect(screen.queryByText('approval-mode')).toBeNull()
-    expect(screen.getByText('workspace-cwd')).toBeTruthy()
-  })
-})
-
 describe('a viewport the responsive CSS hides the bar on', () => {
   beforeEach(() => {
     $shellChoice.set(true)

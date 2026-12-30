@@ -1,8 +1,8 @@
 import { AnimatePresence, motion } from 'motion/react'
 import type { CSSProperties, ReactNode } from 'react'
 
-import { useAnimationsDisabled } from '@/app/chat/composer/portal/portal-placeholder'
 import type { CardStackAction } from '@/components/ui/card-stack'
+import { useAnimationsDisabled } from '@/hooks/use-animations-disabled'
 import { type AppNotification, holdNotification, releaseNotification } from '@/store/notifications'
 
 /** More than this at once is a wall, not a notice. */

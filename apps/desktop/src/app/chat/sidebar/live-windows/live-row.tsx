@@ -2,11 +2,11 @@ import './live-windows.css'
 
 import { memo, type MouseEvent, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 
-import { useAnimationsDisabled } from '@/app/chat/composer/portal/portal-placeholder'
 import { metalWorks, type Painter } from '@/app/metal/engine'
 import { MetalSurface } from '@/app/metal/metal-surface'
 import { ball } from '@/app/metal/shapes'
 import { OverflowTip } from '@/components/ui/tooltip'
+import { useAnimationsDisabled } from '@/hooks/use-animations-disabled'
 import type { SessionDotState } from '@/store/session-dot-state'
 import { $sessionSubagentSummaryById } from '@/store/session-subagent-summary'
 import { $subagentsBySession } from '@/store/subagents'

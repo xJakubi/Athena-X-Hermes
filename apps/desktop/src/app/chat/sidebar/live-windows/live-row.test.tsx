@@ -231,6 +231,7 @@ describe('live windows under a chat', () => {
         observe() {
           this.tell([{ isIntersecting: true }])
         }
+        unobserve() {}
       }
     )
     render(list())

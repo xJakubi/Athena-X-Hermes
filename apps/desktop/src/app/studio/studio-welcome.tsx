@@ -2,7 +2,7 @@ import { useStore } from '@nanostores/react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect } from 'react'
 
-import { useAnimationsDisabled } from '@/app/chat/composer/portal/portal-placeholder'
+import { useAnimationsDisabled } from '@/hooks/use-animations-disabled'
 import { $profileCard, loadProfileCard } from '@/store/profile-card'
 import { $gatewayState } from '@/store/session'
 import { $attentionSessionIds, $workingSessionIds } from '@/store/session-states'

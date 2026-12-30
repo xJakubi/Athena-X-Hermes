@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { useLocation } from 'react-router'
 
-import { useAnimationsDisabled } from '@/app/chat/composer/portal/portal-placeholder'
+import { useAnimationsDisabled } from '@/hooks/use-animations-disabled'
 
 import { unlockPage } from './unlock-page'
 

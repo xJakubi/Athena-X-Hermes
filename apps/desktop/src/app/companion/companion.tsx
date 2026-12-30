@@ -4,7 +4,6 @@ import { useStore } from '@nanostores/react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
 
-import { useAnimationsDisabled } from '@/app/chat/composer/portal/portal-placeholder'
 import { useRouteOverlayActive } from '@/app/hooks/use-route-overlay-active'
 import {
   ContextMenu,
@@ -15,6 +14,7 @@ import {
   ContextMenuSeparator,
   ContextMenuTrigger
 } from '@/components/ui/context-menu'
+import { useAnimationsDisabled } from '@/hooks/use-animations-disabled'
 import { notify } from '@/store/notifications'
 import { isMainWindow } from '@/store/windows'
 

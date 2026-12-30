@@ -1,6 +1,6 @@
 # Athena X Hermes
 
-A heavily modified version of [Hermes Agent](https://github.com/NousResearch/hermes-agent) by Nous Research, with its own desktop look and extra features. It is based on Hermes **v1.0.8**.
+A heavily modified version of [Hermes Agent](https://github.com/NousResearch/hermes-agent) by Nous Research, with its own desktop look and extra features. It is based on Hermes **v1.1.2**.
 
 > [!NOTE]
 > This is a personal, unofficial project. It is not made, endorsed or supported by Nous Research. For the original app, its installers and its documentation, see [README-HERMES.md](README-HERMES.md).

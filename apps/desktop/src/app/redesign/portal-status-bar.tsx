@@ -208,7 +208,7 @@ export function PortalStatusBar({ children }: { children?: ReactNode }) {
 
   // Collapsing folds the chips away; the clock keeps the strip, so the frame never moves for it.
   const frame = (
-    <div data-open="" data-slot="portal-status-bar">
+    <div data-modal-inert="" data-open="" data-slot="portal-status-bar">
       <PortalStatusBarMenuContext.Provider value={effectiveOpen}>{children}</PortalStatusBarMenuContext.Provider>
       {advanced && (
         <Tip label={<TipKeybindLabel actionId="view.toggleStatusbar" text={label} />}>

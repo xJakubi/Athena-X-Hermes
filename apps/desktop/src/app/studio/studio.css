@@ -101,6 +101,12 @@
   --portal-sidebar-count-radius: 3px;
   --portal-sidebar-machine-radius: 4px;
   --portal-sidebar-popover-radius: 4px;
+  --portal-radius-connector-card: 4px;
+  --portal-radius-tray-badge: 3px;
+  --portal-radius-tray-count: 3px;
+  --portal-radius-tray-qr: 4px;
+  --portal-tray-unread-icon: #9cc8ff;
+  --portal-tray-unread-bg: color-mix(in srgb, var(--portal-raw-accent) 16%, transparent);
 }
 
 :root[data-shell='portal']:is([data-hermes-theme='studio'], [data-hermes-theme^='studio-accent-'])

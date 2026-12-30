@@ -69,3 +69,16 @@ it('goes when making it failed', () => {
   view.rerender(<GeneratedImage result={{ error: 'refused', success: false }} />)
   expect(glass(view)).toBeNull()
 })
+
+it('does not fade in again when the chat builds the message anew after the turn', async () => {
+  const result = { ...RESULT, image: '/made/settled.png' }
+  const view = render(<GeneratedImage key="live" />)
+  view.rerender(<GeneratedImage key="live" result={result} />)
+  await load(view)
+  await waitFor(() => expect(glass(view)).toBeNull())
+
+  view.rerender(<GeneratedImage key="settled" result={result} />)
+  const image = view.container.querySelector('img')!
+  expect(image.className).toContain('opacity-100')
+  expect(image.className).not.toContain('transition-opacity')
+})

@@ -3,12 +3,12 @@ import './finish.css'
 import { AnimatePresence, motion } from 'motion/react'
 import { type RefObject, useEffect, useLayoutEffect, useRef, useState } from 'react'
 
-import { useAnimationsDisabled } from '@/app/chat/composer/portal/portal-placeholder'
 import type { Paint, Rgba } from '@/app/metal/engine'
 import { MetalSurface } from '@/app/metal/metal-surface'
 import { box, CORNER } from '@/app/metal/shapes'
 import { easeOut, Spring } from '@/app/metal/spring'
 import { onGatewayEvent } from '@/contrib/events'
+import { useAnimationsDisabled } from '@/hooks/use-animations-disabled'
 
 import { type Agents, createTally, type Score, type ScoreFigure, scoreFigures, SETTLE_MS } from './score'
 

@@ -1,24 +1,18 @@
 import { useStore } from '@nanostores/react'
 
-import { Codicon } from '@/components/ui/codicon'
 import { Tip } from '@/components/ui/tooltip'
 import { useI18n } from '@/i18n'
 import { $globalNavEffectiveWidth, globalNavProgress } from '@/store/global-nav'
 import type { MachineBehind } from '@/store/machine-versions'
-import { $updateSignal, type UpdateSignal } from '@/store/update-signal'
+import { $updateSignal } from '@/store/update-signal'
 import { openUpdateOverlayFor } from '@/store/updates'
 
 import { useDiscoveryCopy } from '../discovery/discovery-copy'
 import { SETTINGS_ROUTE } from '../routes'
 import { type MachineVersionCopy, useMachineVersionCopy } from '../settings/machine-version-copy'
+import { StudioIcon } from '../studio/studio-icon'
 
 import { $widthClass } from './breakpoints'
-
-const GLYPHS: Record<UpdateSignal['phase'], string> = {
-  available: 'cloud-download',
-  installing: 'sync',
-  ready: 'debug-restart'
-}
 
 /** Settings ▸ Machines, where each machine an update waits on has its own Update. */
 export function openMachinesSettings(): void {
@@ -26,7 +20,7 @@ export function openMachinesSettings(): void {
 }
 
 /** Name the one machine an update waits on; count several. */
-function machinesLabel(machines: readonly MachineBehind[], copy: MachineVersionCopy): string {
+export function machinesLabel(machines: readonly MachineBehind[], copy: MachineVersionCopy): string {
   return machines.length === 1 ? copy.machineAvailable(machines[0].label) : copy.machinesAvailable(machines.length)
 }
 
@@ -57,7 +51,7 @@ export function PortalUpdateRow() {
         ? t.updates.restartToUpdate
         : copy.updateItem.title
 
-  // The rail is too narrow to name a machine in the row, so its tip names it on every width.
+  // Always names the machine: "Update available" alone reads as an update of this app.
   const machines = signal.phase === 'available' && signal.target === 'machines' ? signal.machines : null
   const tip = machines ? machinesLabel(machines, machineCopy) : label
 
@@ -73,10 +67,10 @@ export function PortalUpdateRow() {
         type="button"
       >
         <span aria-hidden className="portal-nav-row-icon">
-          <Codicon name={GLYPHS[signal.phase]} spinning={signal.phase === 'installing'} />
+          <StudioIcon className={signal.phase === 'installing' ? 'animate-spin' : undefined} name="update" />
           {signal.phase !== 'installing' && <span aria-hidden data-slot="rail-alert" data-tone="news" />}
         </span>
-        <span className="portal-nav-row-label">{label}</span>
+        <span className="portal-nav-row-label">{tip}</span>
       </button>
     </Tip>
   )

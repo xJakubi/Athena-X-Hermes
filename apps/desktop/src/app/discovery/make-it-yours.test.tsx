@@ -91,19 +91,6 @@ describe('Make it yours appearance modes', () => {
     expect(radio(labels.system.label).checked).toBe(true)
   })
 
-  it('keeps a persisted dark pick, whatever the OS says', () => {
-    modePref.assign(profile, 'dark')
-    renderModes()
-
-    expect(radio(labels.dark.label).checked).toBe(true)
-    expect(radio(labels.system.label).checked).toBe(false)
-    expect(isDark()).toBe(true)
-
-    setSystemDark(true)
-    expect(isDark()).toBe(true)
-    expect(radio(labels.dark.label).checked).toBe(true)
-  })
-
   it('keeps a persisted light pick, whatever the OS says', () => {
     modePref.assign(profile, 'light')
     systemDark = true

@@ -2,7 +2,7 @@ import './answer-rain.css'
 
 import { useEffect, useRef } from 'react'
 
-import { useAnimationsDisabled } from '@/app/chat/composer/portal/portal-placeholder'
+import { useAnimationsDisabled } from '@/hooks/use-animations-disabled'
 
 import { rainAnswer } from './rain-answer'
 

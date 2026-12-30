@@ -117,6 +117,21 @@ def test_hermes_books_only_what_a_chat_added(machine):
     assert (found["muse"]["paid"], found["muse"]["usd"]) == ("local", 0)
 
 
+def test_the_background_scan_may_read_the_login_of_the_profile_it_works_for(machine, monkeypatch):
+    from agent import models_dev, secret_scope
+    seen = []
+    monkeypatch.setattr(models_dev, "fetch_models_dev", lambda: None)
+    monkeypatch.setattr(usage_ledger, "scan_now", lambda *_: seen.append(secret_scope.get_secret("ANTHROPIC_TOKEN")))
+    active = secret_scope.set_multiplex_context(True)
+    scope = secret_scope.set_secret_scope({"ANTHROPIC_TOKEN": "of-this-profile"}, profile_home=str(machine / "home"))
+    try:
+        usage_ledger.start_scan(machine / "home").thread.join(10)
+    finally:
+        secret_scope.reset_secret_scope(scope)
+        secret_scope.reset_multiplex_context(active)
+    assert seen == ["of-this-profile"]
+
+
 def test_periods_are_hours_of_a_day_and_whole_days_otherwise(machine):
     _write(machine / "claude/projects/shop/a.jsonl", _claude("now", 1), _claude("old", 1, at=_stamp(days=20)))
     assert [len(row["at"]) for row in _rows(machine, "day")] == [13]

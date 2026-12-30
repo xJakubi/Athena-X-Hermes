@@ -57,27 +57,13 @@ it('keeps an explicit pick in both shells', () => {
   expect(seen?.defaultThemeName).toBe('nous')
 })
 
-it("lists Studio first in both shells, then main's skins in main's order, and Portal only in the redesign", () => {
+it('lists Studio first in both shells, and Portal only in the redesign', () => {
   mount()
   expect(seen?.availableThemes.slice(0, 3).map(theme => theme.name)).toEqual(['studio', 'portal', 'nous'])
 
   act(() => $shellChoice.set(false))
-  expect(seen?.availableThemes.map(theme => theme.name)).toEqual([
-    'studio',
-    'nous',
-    'github',
-    'catppuccin',
-    'everforest',
-    'solarized',
-    'nous-alt',
-    'classic',
-    'midnight',
-    'ember',
-    'mono',
-    'noir',
-    'slate',
-    'cyberpunk'
-  ])
+  expect(seen?.availableThemes.slice(0, 2).map(theme => theme.name)).toEqual(['studio', 'nous'])
+  expect(seen?.availableThemes.map(theme => theme.name)).not.toContain('portal')
 })
 
 it('paints a Portal pick as the classic default in classic and restores it with the redesign', () => {

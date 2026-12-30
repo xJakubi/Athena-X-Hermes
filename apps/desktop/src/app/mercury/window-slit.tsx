@@ -17,8 +17,9 @@ const STILL_HERE_MS = 450
 
 const openSlit = () => $slit.set('opening')
 
+/** Asks for the theme alone: at the very start the plates are not struck yet, and the shutters are plain CSS. */
 export function openThroughSlit(): void {
-  if (metalLook() && !prefersReducedMotion()) {
+  if (document.documentElement.dataset.hermesTheme?.startsWith('studio') && !prefersReducedMotion()) {
     openSlit()
   }
 }

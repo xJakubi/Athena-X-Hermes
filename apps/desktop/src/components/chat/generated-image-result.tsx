@@ -6,7 +6,7 @@ import { type FC, useCallback, useRef, useState } from 'react'
 import { useSessionView } from '@/app/chat/session-view'
 import { resolveSessionOwner } from '@/app/session/hooks/use-session-actions/utils'
 import { ImageInTheMaking, isClearing } from '@/components/chat/image-in-the-making'
-import { ImageActionButton, ImageLightbox } from '@/components/chat/zoomable-image'
+import { ImageActionButton, ImageLightbox, ShowImageInFolder } from '@/components/chat/zoomable-image'
 import { useImageDownload } from '@/hooks/use-image-download'
 import { useMediaImage } from '@/hooks/use-media-image'
 import { useI18n } from '@/i18n'
@@ -61,6 +61,20 @@ async function sessionFileOrigin(storedSessionId: null | string, runtimeId: null
   }
 }
 
+/** Pictures seen in this window lately. A chat builds its message anew when the turn ends, and a picture that is
+ *  already there must not fade in from black a second time. */
+const seenLately = new Map<string, string>()
+const SEEN_MAX = 4
+
+function rememberSeen(key: string, src: string): void {
+  seenLately.delete(key)
+  seenLately.set(key, src)
+
+  for (const oldest of [...seenLately.keys()].slice(0, -SEEN_MAX)) {
+    seenLately.delete(oldest)
+  }
+}
+
 export const GeneratedImage: FC<{ aspectRatio?: string; result?: unknown }> = ({ aspectRatio, result }) => {
   const { t } = useI18n()
   const copy = t.desktop
@@ -71,7 +85,11 @@ export const GeneratedImage: FC<{ aspectRatio?: string; result?: unknown }> = ({
     preservePendingFrame: true
   })
 
-  const { key, src, loaded, failed } = media
+  const { key, failed } = media
+  const [seen] = useState(() => (image ? { key, src: seenLately.get(key) } : null))
+  const back = seen?.key === key ? seen.src : undefined
+  const src = media.src || back || ''
+  const loaded = media.loaded || Boolean(back)
   const shown = useRef<HTMLImageElement | null>(null)
   // Only a picture that was waited for here comes out from behind the glass; one from the history is just there.
   const glassId = image ? key : null
@@ -146,12 +164,18 @@ export const GeneratedImage: FC<{ aspectRatio?: string; result?: unknown }> = ({
             <img
               alt="Generated image"
               className={cn(
-                'absolute inset-0 size-full object-contain opacity-0 transition-opacity duration-500 ease-out',
+                'absolute inset-0 size-full object-contain opacity-0',
+                !back && 'transition-opacity duration-500 ease-out',
                 loaded && 'opacity-100'
               )}
+              // A picture that comes back is drawn in the same frame, not one or two later.
+              decoding={back ? 'sync' : undefined}
               draggable={false}
               onError={media.onError}
-              onLoad={event => media.onLoad(event.currentTarget)}
+              onLoad={event => {
+                rememberSeen(key, src)
+                media.onLoad(event.currentTarget)
+              }}
               ref={shown}
               src={src}
             />
@@ -160,11 +184,13 @@ export const GeneratedImage: FC<{ aspectRatio?: string; result?: unknown }> = ({
         {loaded && src && (
           <ImageActionButton className="group-hover/image:opacity-100" copy={copy} onClick={download} saving={saving} />
         )}
+        {loaded && image && <ShowImageInFolder className="group-hover/image:opacity-100" path={image} />}
       </span>
       {src && (
         <ImageLightbox
           alt="Generated image"
           copy={copy}
+          filePath={image ?? undefined}
           onClick={download}
           onOpenChange={open => setLightboxOpen(open ? media.key : null)}
           open={lightboxOpen === media.key}

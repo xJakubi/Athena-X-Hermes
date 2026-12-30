@@ -1,6 +1,6 @@
 import { type RefObject, useEffect, useRef } from 'react'
 
-import { useAnimationsDisabled } from '@/app/chat/composer/portal/portal-placeholder'
+import { useAnimationsDisabled } from '@/hooks/use-animations-disabled'
 
 import { decodeTyping } from './decode-typing'
 

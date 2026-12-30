@@ -1,4 +1,5 @@
 import type { PointerEvent } from 'react'
+import { createPortal } from 'react-dom'
 
 import { closeThroughSlit } from '@/app/mercury/window-slit'
 import { Codicon } from '@/components/ui/codicon'
@@ -41,7 +42,7 @@ export function WindowControls({ isFullscreen, isMaximized }: WindowControlsProp
   // nativeEvent, functions) is not cloneable, so `onClick={controls.minimize}`
   // throws "An object could not be cloned" before ipcRenderer.send ever runs
   // and the button silently does nothing.
-  return (
+  return createPortal(
     <div
       aria-label="Window controls"
       className="pointer-events-auto fixed right-0 top-0 z-(--z-window-controls) flex h-[2.125rem] w-[8.625rem] items-stretch overflow-hidden bg-transparent text-[10px] select-none [-webkit-app-region:no-drag]"
@@ -79,6 +80,7 @@ export function WindowControls({ isFullscreen, isMaximized }: WindowControlsProp
       >
         <Codicon name="chrome-close" size="0.75rem" />
       </button>
-    </div>
+    </div>,
+    document.body
   )
 }

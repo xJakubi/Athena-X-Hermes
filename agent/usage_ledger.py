@@ -21,6 +21,7 @@ import threading
 import time
 from collections.abc import Iterator
 from contextlib import closing
+from contextvars import copy_context
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from decimal import Decimal
@@ -356,8 +357,9 @@ def start_scan(home: Optional[Path] = None) -> Scan:
             from agent.models_dev import fetch_models_dev
             fetch_models_dev()
 
-        threading.Thread(target=prices, name="usage-prices", daemon=True).start()
-        scan.thread = threading.Thread(target=run, name="usage-ledger", daemon=True)
+        # Whose login a chat used is that profile's secret, so the thread has to know which profile it reads for.
+        threading.Thread(target=copy_context().run, args=(prices,), name="usage-prices", daemon=True).start()
+        scan.thread = threading.Thread(target=copy_context().run, args=(run,), name="usage-ledger", daemon=True)
         scan.thread.start()
     return scan
 
